@@ -1,0 +1,82 @@
+:root { --trip: #5b6ee8; --trip-dark: #3a4bb8; --sand: #f5f6fa; --ink: #222; }
+body { background: #fff; color: var(--ink); font-family: "Pretendard Variable", Pretendard, "Noto Sans KR", system-ui, sans-serif; word-break: keep-all; }
+.navbar { background: #fff; border-bottom: 1px solid #e5e7eb; }
+.navbar-brand { color: var(--trip) !important; font-weight: 800; letter-spacing: .04em; }
+.nav-link { font-size: .95rem; }
+.nav-link.active { color: var(--trip); font-weight: 700; }
+.page-title { margin-bottom: 1.5rem; font-size: 1.5rem; font-weight: 700; text-align: center; }
+footer { background: #111; color: rgba(255, 255, 255, .55); font-size: .8rem; letter-spacing: .02em; }
+footer.text-muted { color: rgba(255, 255, 255, .55) !important; }
+
+/* 상단 메뉴: 히어로 위에서는 투명, 스크롤하면 흰색 */
+.navbar-overlay { background: transparent; border-bottom: 1px solid rgba(255, 255, 255, .2); transition: background .3s, border-color .3s, box-shadow .3s; }
+.navbar-overlay .navbar-brand, .navbar-overlay .nav-link { color: #fff !important; }
+.navbar-overlay .nav-link:hover { opacity: .75; }
+.navbar-overlay .navbar-toggler { border-color: rgba(255, 255, 255, .5); }
+.navbar-overlay .navbar-toggler-icon { filter: invert(1); }
+.navbar-overlay.scrolled, .navbar-overlay:has(.navbar-collapse.show, .collapsing) { background: #fff; border-bottom-color: #e5e7eb; box-shadow: 0 2px 12px rgba(0, 0, 0, .06); }
+.navbar-overlay.scrolled .navbar-brand, .navbar-overlay:has(.show, .collapsing) .navbar-brand { color: var(--trip) !important; }
+.navbar-overlay.scrolled .nav-link, .navbar-overlay:has(.show, .collapsing) .nav-link { color: var(--ink) !important; }
+.navbar-overlay.scrolled .navbar-toggler, .navbar-overlay:has(.show, .collapsing) .navbar-toggler { border-color: rgba(0, 0, 0, .15); }
+.navbar-overlay.scrolled .navbar-toggler-icon, .navbar-overlay:has(.show, .collapsing) .navbar-toggler-icon { filter: none; }
+
+/* 버튼 · 입력창 (Bootstrap 기본색을 브랜드 색으로) */
+.btn-primary { --bs-btn-bg: var(--trip); --bs-btn-border-color: var(--trip); --bs-btn-hover-bg: var(--trip-dark); --bs-btn-hover-border-color: var(--trip-dark); --bs-btn-active-bg: var(--trip-dark); --bs-btn-active-border-color: var(--trip-dark); --bs-btn-disabled-bg: var(--trip); --bs-btn-disabled-border-color: var(--trip); --bs-btn-focus-shadow-rgb: 91, 110, 232; }
+.form-control, .form-select { border-color: #dfe2ea; border-radius: .5rem; }
+.form-control:focus, .form-select:focus { border-color: var(--trip); box-shadow: 0 0 0 .2rem rgba(91, 110, 232, .18); }
+.form-check-input:checked { border-color: var(--trip); background-color: var(--trip); }
+.form-check-input:focus { border-color: var(--trip); box-shadow: 0 0 0 .2rem rgba(91, 110, 232, .18); }
+.btn-ghost { padding: .55rem 2rem; border: 1px solid currentColor; border-radius: 999px; color: #fff; font-size: .85rem; font-weight: 700; letter-spacing: .15em; }
+.btn-ghost:hover, .btn-ghost:focus-visible { background: #fff; border-color: #fff; color: var(--ink); }
+
+/* 서브 페이지 사진 배너 */
+.page-hero { position: relative; display: flex; align-items: center; justify-content: center; min-height: 380px; padding: 6rem 1.25rem 5rem; background: #1b2433 center / cover no-repeat; color: #fff; text-align: center; }
+.page-hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .5), rgba(0, 0, 0, .25) 50%, rgba(0, 0, 0, .55)); }
+.page-hero-inner { position: relative; text-shadow: 0 2px 12px rgba(0, 0, 0, .45); }
+.page-hero-eyebrow { margin-bottom: .4rem; font-size: clamp(1.8rem, 5vw, 3rem); font-weight: 800; letter-spacing: .1em; line-height: 1; }
+.page-hero h1 { margin-bottom: .75rem; font-size: clamp(1.25rem, 2.6vw, 1.75rem); font-weight: 700; letter-spacing: -.02em; }
+.page-hero p:last-child { max-width: 32rem; margin: 0 auto; font-size: .92rem; opacity: .85; }
+
+/* 공통 섹션 */
+.section { padding: 5.5rem 0; }
+.section-head { margin-bottom: 3rem; text-align: center; }
+.section-title { display: flex; align-items: center; justify-content: center; gap: 1.25rem; margin-bottom: .6rem; font-size: clamp(1.25rem, 2.6vw, 1.7rem); font-weight: 800; }
+.section-title::before, .section-title::after { content: ""; flex: 0 1 140px; height: 1px; background: currentColor; opacity: .3; }
+.section-head p { margin: 0; color: #888; font-size: .9rem; }
+.section-head.light { color: #fff; }
+.section-head.light p { color: rgba(255, 255, 255, .8); }
+
+/* 모달 공통 */
+.modal-content { border: 0; border-radius: 1rem; box-shadow: 0 24px 60px rgba(20, 30, 70, .25); }
+.modal-header { align-items: flex-start; padding: 1.5rem 1.75rem 1rem; border-bottom: 1px solid #f1f2f6; }
+.modal-title { font-size: 1.2rem; font-weight: 800; letter-spacing: -.02em; }
+.modal-body { padding: 1.25rem 1.75rem; }
+.modal-footer { padding: 1rem 1.75rem 1.5rem; border-top: 0; }
+.modal-footer .btn { padding-inline: 1.4rem; border-radius: 999px; }
+.modal .form-label { margin-top: .9rem; margin-bottom: .4rem; color: #555; font-size: .85rem; font-weight: 700; }
+.modal .form-label:first-of-type { margin-top: 0; }
+.modal .form-label small { margin-left: .25rem; color: #aaa; font-weight: 500; }
+.modal .form-control { padding: .65rem .85rem; }
+
+/* 로그인 · 회원가입 · 회원정보 */
+.auth-modal .modal-dialog { max-width: 420px; }
+.auth-modal .modal-header { position: relative; justify-content: center; padding: 2rem 1.75rem .5rem; border-bottom: 0; }
+.auth-modal .btn-close { position: absolute; top: 1.1rem; right: 1.1rem; }
+.auth-head { text-align: center; }
+.auth-icon { display: inline-grid; place-items: center; width: 56px; height: 56px; margin-bottom: .9rem; border-radius: 50%; background: linear-gradient(135deg, #8f8cf0, var(--trip)); color: #fff; font-size: 1.5rem; }
+.auth-head p { margin: .35rem 0 0; color: #888; font-size: .88rem; }
+.auth-modal .modal-body { padding: 1.25rem 2rem 2rem; }
+.btn-auth { width: 100%; margin-top: 1.5rem; padding: .7rem; border-radius: 999px; font-weight: 700; }
+.auth-switch { margin: 1rem 0 0; color: #888; font-size: .85rem; text-align: center; }
+.auth-switch button { padding: 0; border: 0; background: none; color: var(--trip); font-weight: 700; }
+.auth-switch button:hover { text-decoration: underline; }
+
+/* 푸터 */
+.site-footer { padding: 2rem 0; text-align: center; }
+.site-footer .credits { margin: .75rem 0 0; font-size: .7rem; opacity: .6; }
+
+@media (max-width: 767px) {
+  .section { padding: 4rem 0; }
+  .section-title { gap: .75rem; }
+  .section-title::before, .section-title::after { flex-basis: 24px; }
+}

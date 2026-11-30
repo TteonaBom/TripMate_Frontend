@@ -1,0 +1,76 @@
+/* 히어로 */
+.hero { position: relative; height: 100vh; min-height: 520px; max-height: 860px; color: #fff; }
+.hero .carousel-inner, .hero .carousel-item { height: 100%; }
+.hero .carousel-item { background: #1b2433 center / cover no-repeat; }
+.hero .carousel-item::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .45), rgba(0, 0, 0, .2) 40%, rgba(0, 0, 0, .5)); }
+.hero-caption { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 1.25rem; text-align: center; text-shadow: 0 2px 12px rgba(0, 0, 0, .45); }
+.hero-eyebrow { margin-bottom: .5rem; font-size: clamp(2.5rem, 7vw, 4.5rem); font-weight: 800; letter-spacing: .08em; line-height: 1; }
+.hero h1 { margin-bottom: 1.25rem; font-size: clamp(1.4rem, 3.2vw, 2.25rem); font-weight: 700; letter-spacing: -.02em; }
+.hero-desc { max-width: 34rem; margin-bottom: 2rem; font-size: .95rem; opacity: .85; }
+.hero .carousel-indicators { z-index: 3; margin-bottom: 2rem; }
+.hero .carousel-indicators [data-bs-target] { width: 28px; height: 4px; border-radius: 2px; }
+
+/* 특징 카드 */
+.feature-card { display: block; height: 100%; overflow: hidden; border: 1px solid #eceef3; border-radius: .75rem; background: #fff; color: inherit; text-decoration: none; transition: transform .25s, box-shadow .25s; }
+.feature-card:hover { transform: translateY(-6px); box-shadow: 0 14px 30px rgba(30, 40, 90, .12); }
+.feature-top { display: flex; align-items: center; justify-content: center; gap: 1rem; height: 150px; color: #fff; }
+.feature-top i { font-size: 3rem; opacity: .9; }
+.feature-top small { display: block; font-size: .8rem; opacity: .9; }
+.feature-top strong { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; }
+.bg-sky { background: linear-gradient(135deg, #5fb4f5, #3c8de0); }
+.bg-sunset { background: linear-gradient(135deg, #f7b267, #f08a4b); }
+.bg-violet { background: linear-gradient(135deg, #8f8cf0, #6a6fe0); }
+.feature-body { padding: 1.4rem 1.5rem 1.6rem; text-align: center; }
+.feature-body h3 { margin-bottom: .5rem; font-size: 1.05rem; font-weight: 700; }
+.feature-body p { margin: 0; color: #777; font-size: .88rem; }
+
+/* 메뉴 그리드 (흐린 배경 사진 위) */
+.menu-section { position: relative; overflow: hidden; }
+.menu-section::before { content: ""; position: absolute; inset: -20px; background: url(../img/menu-bg.webp) center / cover; filter: blur(6px); transform: scale(1.05); }
+.menu-section::after { content: ""; position: absolute; inset: 0; background: rgba(20, 40, 20, .35); }
+.menu-section > .container { z-index: 1; }
+.menu-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; max-width: 640px; margin: 0 auto; }
+.menu-grid a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; aspect-ratio: 1; background: rgba(255, 255, 255, .95); color: var(--ink); text-decoration: none; transition: background .2s, color .2s; }
+.menu-grid i { font-size: 2.6rem; line-height: 1; }
+.menu-grid span { font-size: .85rem; font-weight: 600; }
+.menu-grid a:hover, .menu-grid a:focus-visible { background: var(--trip); color: #fff; }
+
+/* 추천 여행지 캐러셀: 가운데 카드 + 양옆 미리보기 */
+.reco { --w: 56cqw; position: relative; overflow: hidden; container-type: inline-size; }
+.reco-track { display: flex; }
+/* --x: 가운데 카드 기준 상대 위치(칸 수), JS가 슬라이드마다 지정 */
+.reco-slide { --x: 0; flex: 0 0 var(--w); padding: 0 .75rem; color: inherit; text-decoration: none; opacity: .45; transform: translateX(calc((100cqw - var(--w)) / 2 + var(--x) * var(--w))) scale(.92); transition: opacity .6s, transform .6s cubic-bezier(.22, .61, .36, 1); }
+.reco-slide.jump { transition: none; }
+.reco-slide.active { opacity: 1; transform: translateX(calc((100cqw - var(--w)) / 2 + var(--x) * var(--w))); }
+.reco-slide img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.reco-text { padding: 1.25rem 1rem 0; text-align: center; }
+.reco-text h3 { margin-bottom: .35rem; font-size: 1.05rem; font-weight: 700; }
+.reco-text p { margin: 0; color: #888; font-size: .88rem; }
+.reco-nav { position: absolute; top: calc(var(--w) * 9 / 32); z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -22px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .9); color: var(--ink); font-size: 1.2rem; box-shadow: 0 2px 10px rgba(0, 0, 0, .15); }
+.reco-nav.prev { left: calc((100cqw - var(--w)) / 2 - 22px); }
+.reco-nav.next { right: calc((100cqw - var(--w)) / 2 - 22px); }
+.reco-dots { display: flex; justify-content: center; gap: .5rem; margin-top: 2rem; }
+.reco-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; background: #d5d8e0; transition: width .3s, background .3s; }
+.reco-dots button.active { width: 24px; background: var(--trip); }
+
+/* 여행 이야기 남기기 */
+.contact-section { background: linear-gradient(160deg, #6f82ec, #5468dc); color: #fff; }
+.contact-info { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem 2.5rem; margin: -1rem 0 2.5rem; padding: 0; list-style: none; font-size: .9rem; }
+.contact-info li { display: flex; align-items: center; gap: .5rem; }
+.contact-info i { font-size: 1.1rem; opacity: .85; }
+.contact-info a { color: #fff; }
+.contact-form { max-width: 760px; margin: 0 auto; }
+.contact-form .form-control { border: 1px solid rgba(255, 255, 255, .55); border-radius: .5rem; background: transparent; color: #fff; }
+.contact-form .form-control::placeholder { color: rgba(255, 255, 255, .7); }
+.contact-form .form-control:focus { border-color: #fff; background: rgba(255, 255, 255, .08); box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .2); }
+.form-msg { min-height: 1.5em; margin: 1rem 0 0; text-align: center; font-size: .9rem; }
+
+@media (max-width: 767px) {
+  .menu-grid { grid-template-columns: repeat(2, 1fr); max-width: 360px; }
+  .reco { --w: 84cqw; }
+  .reco-slide { padding: 0 .4rem; }
+  .reco-nav { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reco-track, .reco-slide, .feature-card { transition: none; }
+}

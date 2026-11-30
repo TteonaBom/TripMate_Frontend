@@ -1,0 +1,50 @@
+/* 검색 + 글쓰기 카드: 배너 아래쪽에 겹쳐서 배치 */
+.toolbar-card { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: -3rem; padding: 1.5rem 2rem; border-radius: .9rem; background: #fff; box-shadow: 0 14px 40px rgba(30, 40, 90, .14); }
+.board-search { display: flex; flex: 1 1 480px; gap: .5rem; max-width: 640px; }
+.board-search .form-select { flex: 0 0 110px; }
+.search-input { position: relative; flex: 1; }
+.search-input i { position: absolute; top: 50%; left: .9rem; color: #aaa; transform: translateY(-50%); }
+.search-input .form-control { padding-left: 2.4rem; }
+.board-search .btn { padding-inline: 1.25rem; border-radius: .5rem; }
+.btn-write { display: inline-flex; align-items: center; gap: .4rem; padding: .6rem 1.4rem; border-radius: 999px; font-weight: 700; }
+
+/* 게시글 목록 */
+.board-card { overflow: hidden; border: 1px solid #eceef3; border-radius: .9rem; background: #fff; box-shadow: 0 6px 20px rgba(30, 40, 90, .06); }
+.board-table { --bs-table-hover-bg: var(--sand); }
+.board-table thead th { padding: .9rem 1rem; border-bottom: 1px solid #eceef3; background: #fafbfc; color: #777; font-size: .8rem; font-weight: 700; text-align: center; white-space: nowrap; }
+.board-table thead th:nth-child(2) { text-align: left; }
+.board-table tbody td { padding: 1rem; border-color: #f1f2f6; color: #777; font-size: .88rem; text-align: center; white-space: nowrap; }
+.board-table tbody tr { cursor: pointer; transition: background .15s; }
+.board-table tbody tr:hover td { background: var(--sand); }
+.board-table tbody tr:last-child td { border-bottom: 0; }
+.board-table .col-no { width: 80px; }
+.board-table .col-author { width: 130px; }
+.board-table .col-hits { width: 80px; }
+.board-table .col-date { width: 130px; }
+.board-table td.post-title { max-width: 0; width: 100%; color: var(--ink); font-size: .95rem; font-weight: 600; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+.post-title .badge-new { margin-left: .4rem; padding: .1rem .45rem; border-radius: 999px; background: #fdeee4; color: #f08a4b; font-size: .68rem; font-weight: 800; vertical-align: 2px; }
+.author-chip { display: inline-flex; align-items: center; gap: .35rem; color: #555; }
+.author-chip i { color: #b4b9c8; font-size: 1.05rem; }
+.board-empty td { padding: 4rem 1rem !important; color: #999 !important; cursor: default; }
+.board-empty i { display: block; margin-bottom: .6rem; color: #c8ccd8; font-size: 2.4rem; }
+
+.board-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: .75rem; color: #888; font-size: .85rem; }
+.board-bar .form-select { width: auto; padding-right: 2.2rem; border-radius: 999px; font-weight: 600; }
+.board-pages { display: flex; justify-content: center; gap: .3rem; margin-top: 1.75rem; }
+.board-pages button { min-width: 38px; height: 38px; padding: 0 .5rem; border: 1px solid #e3e6ee; border-radius: 999px; background: #fff; color: #555; font-size: .88rem; font-weight: 600; transition: border-color .2s, color .2s, background .2s; }
+.board-pages button:hover:not(:disabled) { border-color: var(--trip); color: var(--trip); }
+.board-pages button.active { border-color: var(--trip); background: var(--trip); color: #fff; }
+.board-pages button:disabled { opacity: .35; }
+
+/* 글 보기 */
+.post-meta { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .4rem; color: #888; font-size: .82rem; }
+.post-meta i { margin-right: .25rem; }
+.post-content { min-height: 120px; color: #333; line-height: 1.8; white-space: pre-wrap; word-break: break-word; }
+
+@media (max-width: 767px) {
+  .toolbar-card { margin-top: -2.5rem; padding: 1.25rem; }
+  .board-search { flex-basis: 100%; }
+  .board-search .form-select { flex-basis: 90px; }
+  .btn-write { width: 100%; justify-content: center; }
+  .board-table .col-author { width: 100px; }
+}

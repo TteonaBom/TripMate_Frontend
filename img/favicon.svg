@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 떠나봄 파비콘: 브랜드 보라색 배경 + '봄' (Noto Sans KR Bold 윤곽선, SIL OFL 1.1) -->
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f8cf0"/><stop offset="1" stop-color="#5b6ee8"/></linearGradient></defs>
+  <rect width="64" height="64" rx="16" fill="url(#g)"/>
+  <path fill="#fff" d="M11.4 30.79L52.6 30.79L52.6 35.96L11.4 35.96L11.4 30.79ZM28.71 25.39L35.2 25.39L35.2 32.27L28.71 32.27L28.71 25.39ZM16.66 10L23.1 10L23.1 13.83L40.9 13.83L40.9 10L47.39 10L47.39 27.25L16.66 27.25L16.66 10ZM23.1 18.7L23.1 22.14L40.9 22.14L40.9 18.7L23.1 18.7ZM16.22 38.81L47.68 38.81L47.68 54L16.22 54L16.22 38.81ZM41.29 43.97L22.61 43.97L22.61 48.84L41.29 48.84L41.29 43.97Z"/>
+</svg>
