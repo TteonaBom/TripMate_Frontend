@@ -1,7 +1,8 @@
 /* 히어로 */
 .hero { position: relative; height: 100vh; min-height: 520px; max-height: 860px; color: #fff; }
 .hero .carousel-inner, .hero .carousel-item { height: 100%; }
-.hero .carousel-item { background: #1b2433 center / cover no-repeat; }
+.hero .carousel-item { display: block; position: absolute; inset: 0; float: none; margin-right: 0; background: #1b2433 center / cover no-repeat; opacity: 0; transition: opacity .6s ease; }
+.hero .carousel-item.active { z-index: 1; opacity: 1; }
 .hero .carousel-item::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .45), rgba(0, 0, 0, .2) 40%, rgba(0, 0, 0, .5)); }
 .hero-caption { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 1.25rem; text-align: center; text-shadow: 0 2px 12px rgba(0, 0, 0, .45); }
 .hero-eyebrow { margin-bottom: .5rem; font-size: clamp(2.5rem, 7vw, 4.5rem); font-weight: 800; letter-spacing: .08em; line-height: 1; }
@@ -26,7 +27,7 @@
 
 /* 메뉴 그리드 (흐린 배경 사진 위) */
 .menu-section { position: relative; overflow: hidden; }
-.menu-section::before { content: ""; position: absolute; inset: -20px; background: url(../img/menu-bg.webp) center / cover; filter: blur(6px); transform: scale(1.05); }
+.menu-section::before { content: ""; position: absolute; inset: -20px; background: url(/img/menu-bg.webp) center / cover; filter: blur(6px); transform: scale(1.05); }
 .menu-section::after { content: ""; position: absolute; inset: 0; background: rgba(20, 40, 20, .35); }
 .menu-section > .container { z-index: 1; }
 .menu-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; max-width: 640px; margin: 0 auto; }
@@ -72,5 +73,5 @@
   .reco-nav { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .reco-track, .reco-slide, .feature-card { transition: none; }
+  .hero .carousel-item, .reco-track, .reco-slide, .feature-card { transition: none; }
 }

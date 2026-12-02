@@ -1,29 +1,27 @@
 <script setup>
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { lockModalScroll } from '../utils/modal'
 
 const props = defineProps({ open: Boolean, label: { type: String, required: true }, size: { type: String, default: '' }, modalClass: { type: String, default: '' } })
 const emit = defineEmits(['close'])
 const dialog = ref(null)
 let previousFocus
-let previousOverflow
-let locked = false
+let releaseScroll
 
 function unlock() {
-  if (!locked) return
-  document.body.style.overflow = previousOverflow
-  locked = false
-  if (previousFocus?.isConnected) previousFocus.focus()
+  if (!releaseScroll) return
+  const restoreFocus = releaseScroll()
+  releaseScroll = null
+  if (restoreFocus && previousFocus?.isConnected) previousFocus.focus()
 }
 
 watch(() => props.open, async open => {
   if (!open) return unlock()
   previousFocus = document.activeElement
-  previousOverflow = document.body.style.overflow
-  document.body.style.overflow = 'hidden'
-  locked = true
+  releaseScroll = lockModalScroll()
   await nextTick()
-  if (props.open) (dialog.value?.querySelector('[autofocus], input:not([disabled]), textarea, button') || dialog.value)?.focus()
-})
+  if (props.open) (dialog.value?.querySelector('[autofocus]') || dialog.value?.querySelector('input:not([disabled]), textarea') || dialog.value?.querySelector('button') || dialog.value)?.focus()
+}, { immediate: true })
 
 function onKeydown(event) {
   if (event.key === 'Escape') { event.stopPropagation(); emit('close') }

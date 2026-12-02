@@ -10,6 +10,7 @@ export default defineConfig(({ mode }) => {
     [apiPath]: {
       target: env.API_PROXY_TARGET || 'http://localhost:8080',
       changeOrigin: true,
+      cookiePathRewrite: base,
       rewrite: path => `${env.API_PROXY_CONTEXT ?? '/tteonabom'}/api${path.slice(apiPath.length)}`,
     },
   }

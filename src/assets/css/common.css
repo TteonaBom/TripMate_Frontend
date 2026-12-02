@@ -48,6 +48,7 @@ footer.text-muted { color: rgba(255, 255, 255, .55) !important; }
 
 /* 모달 공통 */
 .modal-content { border: 0; border-radius: 1rem; box-shadow: 0 24px 60px rgba(20, 30, 70, .25); }
+.modal-content > form { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow: hidden; }
 .modal-header { align-items: flex-start; padding: 1.5rem 1.75rem 1rem; border-bottom: 1px solid #f1f2f6; }
 .modal-title { font-size: 1.2rem; font-weight: 800; letter-spacing: -.02em; }
 .modal-body { padding: 1.25rem 1.75rem; }

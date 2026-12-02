@@ -7,6 +7,15 @@ const posts = ref(Array.isArray(stored) ? stored : [
 ])
 if (!Array.isArray(stored)) save('posts', posts.value)
 
+// 다른 탭에서 작성한 글도 현재 화면과 합치지 않고 저장소의 최신 목록으로 반영합니다.
+function syncPosts(event) {
+  if (event.key !== 'posts') return
+  const latest = load('posts', [])
+  if (Array.isArray(latest)) posts.value = latest
+}
+window.addEventListener('storage', syncPosts)
+if (import.meta.hot) import.meta.hot.dispose(() => window.removeEventListener('storage', syncPosts))
+
 function persist(next) {
   if (!save('posts', next)) throw new Error('브라우저 저장 공간에 글을 저장할 수 없습니다.')
   posts.value = next
