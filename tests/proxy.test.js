@@ -1,0 +1,37 @@
+// @vitest-environment node
+import { createServer as createHttpServer } from 'node:http'
+import { createServer as createViteServer } from 'vite'
+import { afterEach, expect, it, vi } from 'vitest'
+import configure from '../vite.config'
+
+afterEach(() => vi.unstubAllEnvs())
+it.each(['/', '/tteonabom/'])('%s 배포 경로에서 API와 로그인 쿠키 경로를 함께 전달한다', async base => {
+  const requests = []
+  const backend = createHttpServer((req, res) => {
+    requests.push(req.url)
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': 'JSESSIONID=fixture; Path=/tteonabom; HttpOnly; SameSite=Lax' })
+    res.end(JSON.stringify({ userId: 'fixture', name: '테스트 사용자' }))
+  })
+  let vite
+  try {
+    await new Promise((resolve, reject) => { backend.once('error', reject); backend.listen(0, '127.0.0.1', resolve) })
+    vi.stubEnv('VITE_BASE_PATH', base)
+    vi.stubEnv('API_PROXY_TARGET', 'http://127.0.0.1:' + backend.address().port)
+    vi.stubEnv('API_PROXY_CONTEXT', '/tteonabom')
+    const config = configure({ mode: 'test' })
+    vite = await createViteServer({ ...config, configFile: false, logLevel: 'silent', server: { ...config.server, host: '127.0.0.1', port: 0, watch: null } })
+    await vite.listen()
+    const origin = 'http://127.0.0.1:' + vite.httpServer.address().port
+    const response = await fetch(origin + base + 'api/sessions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"userId":"fixture","password":"fixture"}' })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ userId: 'fixture' })
+    expect(requests).toEqual(['/tteonabom/api/sessions'])
+    expect(response.headers.get('set-cookie')).toContain('Path=' + base + ';')
+    const entry = await fetch(origin + base + 'attractions.html')
+    expect(entry.status).toBe(200)
+    expect(await entry.text()).toContain('id="app"')
+  } finally {
+    await vite?.close()
+    if (backend.listening) await new Promise(resolve => backend.close(resolve))
+  }
+}, 15000)
