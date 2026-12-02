@@ -11,95 +11,11 @@
   <meta property=
   "og:title" content="떠나봄 | 홈"><meta property="og:description" content="한국관광공사 공공데이터로 전국 관광지·숙박·음식점을 지도에서 찾고, 여행 이야기를 나누는 떠나봄.">
   <meta property="og:image" content="img/og.jpg"><meta name="twitter:card" content="summary_large_image">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
   <link rel="stylesheet" href="css/common.css"><link rel="stylesheet" href="css/home.css"><link rel="stylesheet" href="css/ai-chat.css">
 </head>
-<body class="home">
-  <nav class="navbar navbar-expand-md fixed-top navbar-overlay"><div class="container"><a class="navbar-brand" href="index.html">떠나봄</a><button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="메뉴"><span class="navbar-toggler-icon"></span></button><div id="nav" class="collapse navbar-collapse"><ul class="navbar-nav ms-auto align-items-md-center"><li class="nav-item"><a class="nav-link" href="attractions.html">지역별 관광지</a></li><li class="nav-item"><a class="nav-link" href="board.html">여행정보 공유</a></li><li class="nav-item" data-guest><button class="nav-link btn" data-bs-toggle="modal" data-bs-target="#signupModal">회원가입</button></li><li class="nav-item" data-guest><button class="nav-link btn" data-bs-toggle="modal" data-bs-target="#loginModal">로그인</button></li><li class="nav-item d-none" data-user><button class="nav-link btn" data-bs-toggle="modal" data-bs-target="#profileModal" id="navName"></button></li><li class="nav-item d-none" data-user><button class="nav-link btn" id="logoutBtn">로그아웃</button></li></ul></div></div></nav>
-
-  <header id="heroCarousel" class="hero carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="2000">
-    <div class="carousel-inner">
-      <div class="carousel-item active" style="background-image: url(img/hero-jeju.webp)"></div>
-      <div class="carousel-item" style="background-image: url(img/hero-seoul.webp)"></div>
-      <div class="carousel-item" style="background-image: url(img/hero-busan.webp)"></div>
-    </div>
-    <div class="hero-caption">
-      <p class="hero-eyebrow">TTEONABOM</p>
-      <h1>떠나봄으로 추억을 만드세요</h1>
-      <p class="hero-desc">제주의 바다부터 서울의 궁궐까지, 전국 관광지 정보를 지도 위에서 한눈에 확인하세요.</p>
-      <a href="attractions.html" class="btn btn-ghost">MORE <i class="bi bi-arrow-right"></i></a>
-    </div>
-    <div class="carousel-indicators"><button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="제주"></button><button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="1" aria-label="서울"></button><button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="2" aria-label="부산"></button></div>
-  </header>
-
-  <section class="section">
-    <div class="container">
-      <div class="section-head"><h2 class="section-title">떠나봄과 함께하는 특별한 여행</h2><p>공공데이터로 찾고, 지도로 확인하고, 이야기로 나누세요.</p></div>
-      <div class="row g-4">
-        <div class="col-md-4"><a class="feature-card" href="attractions.html"><div class="feature-top bg-sky"><i class="bi bi-geo-alt"></i><div><small>지도에서 한눈에</small><strong>전국 17개 시·도</strong></div></div><div class="feature-body"><h3>지역별 관광지 검색</h3><p>시·도와 시·군·구를 고르면 관광지가 지도 위에 바로 표시돼요.</p></div></a></div>
-        <div class="col-md-4"><a class="feature-card" href="attractions.html"><div class="feature-top bg-sunset"><i class="bi bi-bar-chart"></i><div><small>관광지부터 맛집까지</small><strong>8가지 콘텐츠 유형</strong></div></div><div class="feature-body"><h3>유형별 통계 차트</h3><p>숙박·음식점·축제 등 지역의 관광 정보를 유형별로 비교해 보세요.</p></div></a></div>
-        <div class="col-md-4"><a class="feature-card" href="board.html"><div class="feature-top bg-violet"><i class="bi bi-chat-heart"></i><div><small>나만의 여행 기록</small><strong>여행 후기 공유</strong></div></div><div class="feature-body"><h3>여행정보 공유 게시판</h3><p>다녀온 여행지의 꿀팁과 후기를 다른 여행자들과 나눠요.</p></div></a></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section menu-section">
-    <div class="container position-relative">
-      <div class="section-head light"><h2 class="section-title">떠나봄 MENU</h2><p>원하는 여행 테마를 골라 바로 찾아보세요.</p></div>
-      <div class="menu-grid">
-        <a href="attractions.html?type=12"><i class="bi bi-tree"></i><span>관광지</span></a>
-        <a href="attractions.html?type=14"><i class="bi bi-bank"></i><span>문화시설</span></a>
-        <a href="attractions.html?type=15"><i class="bi bi-balloon"></i><span>축제·공연</span></a>
-        <a href="attractions.html?type=25"><i class="bi bi-signpost-split"></i><span>여행코스</span></a>
-        <a href="attractions.html?type=28"><i class="bi bi-bicycle"></i><span>레포츠</span></a>
-        <a href="attractions.html?type=32"><i class="bi bi-building"></i><span>숙박</span></a>
-        <a href="attractions.html?type=38"><i class="bi bi-bag"></i><span>쇼핑</span></a>
-        <a href="attractions.html?type=39"><i class="bi bi-cup-hot"></i><span>음식점</span></a>
-      </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="container"><div class="section-head"><h2 class="section-title">떠나봄 추천 여행지</h2><p>이번 주말, 이런 곳은 어떠세요?</p></div></div>
-    <div class="reco" id="reco">
-      <div class="reco-track" id="recoTrack">
-        <a class="reco-slide" href="attractions.html?area=39"><img src="img/jeju.webp" alt="제주 성산 일출봉에서 내려다본 성산리"><div class="reco-text"><h3>제주 · 성산일출봉</h3><p>푸른 바다와 오름이 만나는 유네스코 세계자연유산</p></div></a>
-        <a class="reco-slide" href="attractions.html?area=6"><img src="img/busan.webp" alt="부산 감천문화마을의 알록달록한 집들"><div class="reco-text"><h3>부산 · 감천문화마을</h3><p>산비탈을 따라 이어지는 알록달록한 골목 여행</p></div></a>
-        <a class="reco-slide" href="attractions.html?area=35"><img src="img/gyeongju.webp" alt="경주 불국사 입구 계단과 꽃밭"><div class="reco-text"><h3>경주 · 불국사</h3><p>천년 신라의 숨결이 살아 있는 고즈넉한 산사</p></div></a>
-        <a class="reco-slide" href="attractions.html?area=37"><img src="img/jeonju.webp" alt="전주 한옥마을의 기와지붕"><div class="reco-text"><h3>전주 · 한옥마을</h3><p>기와지붕 사이로 걷는 한옥 골목과 맛있는 먹거리</p></div></a>
-        <a class="reco-slide" href="attractions.html?area=32"><img src="img/seorak.webp" alt="단풍이 든 설악산 국립공원의 암봉"><div class="reco-text"><h3>강원 · 설악산</h3><p>기암괴석과 단풍이 어우러진 사계절 명산</p></div></a>
-        <a class="reco-slide" href="attractions.html?area=6"><img src="img/haeundae.webp" alt="부산 해운대 해수욕장의 야경"><div class="reco-text"><h3>부산 · 해운대</h3><p>반짝이는 마천루와 파도가 함께하는 밤바다</p></div></a>
-      </div>
-      <button class="reco-nav prev" id="recoPrev" aria-label="이전 여행지"><i class="bi bi-chevron-left"></i></button>
-      <button class="reco-nav next" id="recoNext" aria-label="다음 여행지"><i class="bi bi-chevron-right"></i></button>
-    </div>
-    <div class="reco-dots" id="recoDots"></div>
-  </section>
-
-  <section class="section contact-section">
-    <div class="container">
-      <div class="section-head light"><h2 class="section-title">여행 이야기 남기기</h2><p>작성한 글은 여행정보 공유 게시판에 바로 등록돼요.</p></div>
-      <ul class="contact-info">
-        <li><i class="bi bi-person-circle"></i><span id="writerInfo">로그인 후 작성할 수 있어요</span></li>
-        <li><i class="bi bi-journal-text"></i><span>지금까지 <b id="postCount">0</b>개의 여행 이야기</span></li>
-        <li><i class="bi bi-arrow-right-circle"></i><a href="board.html">게시판 전체 보기</a></li>
-      </ul>
-      <form class="contact-form" id="quickPost">
-        <div class="row g-3">
-          <div class="col-md-6"><input class="form-control" id="qTitle" placeholder="제목" aria-label="제목" required maxlength="60"></div>
-          <div class="col-md-6"><input class="form-control" id="qPlace" placeholder="여행지 (예: 제주 성산일출봉)" aria-label="여행지" maxlength="40"></div>
-          <div class="col-12"><textarea class="form-control" id="qContent" rows="5" placeholder="여행 이야기를 들려주세요" aria-label="내용" required></textarea></div>
-        </div>
-        <div class="text-center mt-4"><button class="btn btn-ghost">SEND <i class="bi bi-send"></i></button></div>
-        <p class="form-msg" id="qMsg" role="status"></p>
-      </form>
-    </div>
-  </section>
-
-  <footer class="site-footer">
-    <div class="container"><p class="mb-1">COPYRIGHT © TTEONABOM. ALL RIGHTS RESERVED.</p><p class="mb-0">Samsung SW AI Academy for Youth · 한국관광공사 TourAPI</p><p class="credits">사진: Wikimedia Commons — Basile Morin (CC BY-SA 4.0), Bernard Gagnon (CC0), Christian Bolz (CC BY-SA 4.0), Christophe95 (CC BY-SA 4.0), Weli'mi'nakwan (CC BY 2.0)</p></div>
-  </footer>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="js/common.js"></script><script src="js/ai-chat.js"></script><script src="js/home.js"></script>
-</body></html>
+<body>
+  <div id="app"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
