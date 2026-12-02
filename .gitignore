@@ -3,3 +3,12 @@
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Codex 개인 개발 설정
+AGENTS.md
+.agents/
+.codex/
+
+# AI 개발 기록 및 구현 계획
+docs/dev-log/
+docs/plans/
