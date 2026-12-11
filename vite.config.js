@@ -6,12 +6,18 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const base = `/${(env.VITE_BASE_PATH || '').replace(/^\/+|\/+$/g, '')}/`.replace('//', '/')
   const apiPath = `${base}api`
+  const target = env.API_PROXY_TARGET || 'http://localhost:8080'
   const proxy = {
     [apiPath]: {
-      target: env.API_PROXY_TARGET || 'http://localhost:8080',
+      target,
       changeOrigin: true,
       cookiePathRewrite: base,
       rewrite: path => `${env.API_PROXY_CONTEXT ?? '/tteonabom'}/api${path.slice(apiPath.length)}`,
+      // 브라우저가 POST·PATCH·DELETE 에 붙이는 Origin(화면 주소)을 백엔드 주소로 바꾼다.
+      // changeOrigin 은 Host 만 바꾸므로, 그대로 두면 Spring CORS 가 다른 출처 요청으로 보고 403(Invalid CORS request)을 낸다.
+      configure: proxyServer => proxyServer.on('proxyReq', proxyReq => {
+        if (proxyReq.getHeader('origin')) proxyReq.setHeader('origin', new URL(target).origin)
+      }),
     },
   }
 
