@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { cleanup, click, input, jsonResponse, mount, settle, submit } from './helpers'
 
 beforeEach(() => { vi.resetModules(); localStorage.clear() })
@@ -31,6 +32,28 @@ it('캐시된 로그인 상태를 서버의 401 응답으로 해제한다', asyn
   await useAuth().initialize()
   expect(useAuth().user.value).toBeNull()
   expect(localStorage.getItem('session')).toBeNull()
+})
+it('로그인 창의 카카오 로그인 버튼은 백엔드의 카카오 로그인 시작 주소로 이동한다', async () => {
+  vi.stubGlobal('fetch', vi.fn())
+  const { default: AuthDialog } = await import('../src/components/AuthDialog.vue')
+  const { useAuth } = await import('../src/stores/auth')
+  await mount(AuthDialog)
+  useAuth().openAuth('login'); await settle()
+  const kakao = document.querySelector('a.btn-kakao')
+  expect(kakao.textContent.trim()).toBe('카카오 로그인')
+  expect(kakao.getAttribute('href')).toBe('/api/oauth/kakao')
+  useAuth().openAuth('signup'); await settle()
+  expect(document.querySelector('a.btn-kakao')).toBeNull()
+})
+it('카카오 로그인 실패로 돌아오면 주소의 kakaoError 를 지우고 로그인 창에 이유를 보여 준다', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ message: '로그인이 필요합니다.' }, 401)))
+  const { default: App } = await import('../src/App.vue')
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', name: 'home', component: { render: () => null } }] })
+  await router.push('/?kakaoError=cancelled&keep=1'); await router.isReady()
+  await mount(App, { plugins: [router] }); await settle()
+  expect(router.currentRoute.value.query).toEqual({ keep: '1' })
+  expect(document.querySelector('[role="dialog"] .modal-title').textContent).toBe('로그인')
+  expect(document.querySelector('[role="alert"]').textContent).toBe('카카오 로그인을 취소했습니다.')
 })
 it('AI 질문을 전송하고 도구 실행 결과와 안전한 굵은 텍스트를 표시한다', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ answer: '**추천** <img src=x onerror=alert(1)>', toolCalls: [{ name: 'searchAttractions', success: true, arguments: { keyword: '부산' } }] })))

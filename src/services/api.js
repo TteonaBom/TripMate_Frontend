@@ -1,9 +1,12 @@
 const base = import.meta.env.VITE_API_BASE_URL || import.meta.env.BASE_URL
 
+/** 'api/...' 경로를 배포 경로(VITE_BASE_PATH) 또는 VITE_API_BASE_URL 아래의 주소로 바꾼다. */
+export const apiUrl = path => `${base.replace(/\/$/, '')}/${path.replace(/^\//, '')}`
+
 export async function request(path, { method = 'GET', json, signal } = {}) {
   let response
   try {
-    response = await fetch(`${base.replace(/\/$/, '')}/${path.replace(/^\//, '')}`, {
+    response = await fetch(apiUrl(path), {
       method,
       credentials: 'include',
       signal,

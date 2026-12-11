@@ -1,10 +1,12 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import AppModal from './AppModal.vue'
-import { request } from '../services/api'
+import { apiUrl, request } from '../services/api'
 import { useAuth } from '../stores/auth'
 
-const { user, modal, openAuth, closeAuth, setUser } = useAuth()
+const { user, modal, openAuth, closeAuth, setUser, takeAuthError } = useAuth()
+// 카카오 로그인은 fetch 가 아니라 페이지 이동이다. 백엔드가 카카오 로그인 화면으로 보냈다가 다시 화면으로 돌려보낸다.
+const kakaoLoginUrl = apiUrl('api/oauth/kakao')
 const fields = reactive({ name: '', userId: '', email: '', password: '', password2: '', saveId: false })
 const error = ref('')
 const success = ref('')
@@ -22,6 +24,7 @@ watch(modal, async kind => {
   const token = ++revision
   error.value = ''; success.value = ''; loading.value = false
   Object.assign(fields, { name: '', userId: '', email: '', password: '', password2: '', saveId: false })
+  error.value = takeAuthError()
   if (kind === 'login') {
     try { fields.userId = localStorage.getItem('savedId') || ''; fields.saveId = Boolean(fields.userId) } catch {}
   }
@@ -103,6 +106,8 @@ async function withdraw() {
         <p v-if="success" class="text-success small mt-2" role="status">{{ success }}</p>
         <button class="btn btn-primary btn-auth" :disabled="busy || loading">{{ busy ? '처리 중…' : ({ signup: '가입하기', login: '로그인', password: '임시 비밀번호 받기', profile: '정보 수정' })[modal] }}</button>
         <template v-if="modal === 'login'">
+          <p class="auth-divider"><span>또는</span></p>
+          <a class="btn btn-kakao" :class="{ disabled: busy }" :href="kakaoLoginUrl" :aria-disabled="busy"><i class="bi bi-chat-fill" aria-hidden="true"></i> 카카오 로그인</a>
           <p class="auth-switch"><button type="button" :disabled="busy" @click="openAuth('password')">비밀번호를 잊으셨나요?</button></p>
           <p class="auth-switch">아직 회원이 아니신가요? <button type="button" :disabled="busy" @click="openAuth('signup')">회원가입</button></p>
         </template>

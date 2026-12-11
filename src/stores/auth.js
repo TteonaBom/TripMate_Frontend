@@ -4,6 +4,7 @@ import { load, remove, save } from '../utils/storage'
 
 const user = ref(load('session', null))
 const modal = ref(null)
+let pendingError = ''
 let initialized = false
 let revision = 0
 
@@ -12,6 +13,16 @@ export function setUser(member) {
   user.value = member ? { id: member.userId ?? member.id, name: member.name } : null
   if (user.value) save('session', user.value)
   else remove('session')
+}
+
+// 카카오 로그인 콜백이 실패하면 백엔드가 화면 주소에 ?kakaoError=코드 를 붙여 돌려보낸다.
+const kakaoErrors = {
+  cancelled: '카카오 로그인을 취소했습니다.',
+  state: '로그인 요청이 만료되었습니다. 다시 시도해 주세요.',
+  'not-configured': '카카오 로그인이 아직 설정되지 않았습니다. 관리자에게 문의해 주세요.',
+}
+export function kakaoErrorMessage(code) {
+  return kakaoErrors[code] || '카카오 로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.'
 }
 
 export function useAuth() {
@@ -33,7 +44,8 @@ export function useAuth() {
   }
   return {
     user: readonly(user), modal: readonly(modal), initialize, logout, setUser,
-    openAuth: name => { modal.value = name },
+    openAuth: (name, message = '') => { pendingError = message; modal.value = name },
+    takeAuthError: () => { const message = pendingError; pendingError = ''; return message },
     closeAuth: () => { modal.value = null },
   }
 }
