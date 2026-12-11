@@ -8,7 +8,7 @@
 const EARTH_RADIUS_KM = 6371;
 
 // 하버사인 공식: 지구를 구로 보고 두 지점 사이의 대원 거리를 구한다.
-function haversine(a, b) {
+export function haversine(a, b) {
   const rad = degree => degree * Math.PI / 180;
   const dLat = rad(b.lat - a.lat); const dLng = rad(b.lng - a.lng);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
@@ -16,7 +16,7 @@ function haversine(a, b) {
 }
 
 // 최소 힙: push / pop 모두 O(log n). compare(a, b) < 0 이면 a가 먼저 나온다.
-class MinHeap {
+export class MinHeap {
   constructor(compare = (a, b) => a - b) { this.items = []; this.compare = compare; }
   get size() { return this.items.length; }
   push(value) {
@@ -45,7 +45,7 @@ class MinHeap {
 }
 
 // 기준점에서 가까운 순으로 k개(생략하면 전부)를 뽑는다. 힙에 n개를 넣고 k번 꺼내므로 O(n log n + k log n).
-function nearestFirst(points, origin, k = points.length) {
+export function nearestFirst(points, origin, k = points.length) {
   const heap = new MinHeap((a, b) => a.distance - b.distance);
   points.forEach((point, index) => heap.push({ index, distance: haversine(origin, point) }));
   const result = []; while (heap.size && result.length < k) result.push(heap.pop());
@@ -109,7 +109,7 @@ function improveBy2Opt(order, dist) {
 const EXACT_LIMIT = 12; // 2¹²·12² ≈ 59만 번 연산까지는 브라우저에서 즉시 계산됨
 
 // points: [{ lat, lng }], start: 출발지 인덱스 → { order, distance, method }
-function solveRoute(points, start = 0) {
+export function solveRoute(points, start = 0) {
   if (points.length <= 2) { const order = points.map((_, i) => i); if (points.length === 2 && start === 1) order.reverse(); return { order, distance: points.length === 2 ? haversine(points[0], points[1]) : 0, method: 'trivial' }; }
   const dist = points.map(a => points.map(b => haversine(a, b))); // 거리 행렬
   const exact = points.length <= EXACT_LIMIT;
@@ -118,7 +118,7 @@ function solveRoute(points, start = 0) {
 }
 
 // 병합 정렬: 반으로 나눠 각각 정렬한 뒤 합친다. O(n log n), 같은 값은 원래 순서 유지(안정 정렬)
-function mergeSort(array, compare) {
+export function mergeSort(array, compare) {
   if (array.length <= 1) return [...array];
   const middle = array.length >> 1;
   const left = mergeSort(array.slice(0, middle), compare); const right = mergeSort(array.slice(middle), compare);

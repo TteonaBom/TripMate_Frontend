@@ -5,57 +5,15 @@
   <title>떠나봄 | 여행정보 공유</title>
   <meta name="description" content="다녀온 여행지의 꿀팁과 후기를 다른 여행자들과 나누는 떠나봄 게시판.">
   <meta name="theme-color" content="#5b6ee8">
-  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="%BASE_URL%img/favicon.svg" type="image/svg+xml">
   <!-- 링크 공유 미리보기: 배포 후 og:image 를 전체 주소(https://.../img/og.jpg)로 바꿔 주세요 -->
   <meta property="og:type" content="website"><meta property="og:site_name" content="떠나봄">
   <meta property="og:title" content="떠나봄 | 여행정보 공유"><meta property="og:description" content="다녀온 여행지의 꿀팁과 후기를 다른 여행자들과 나누는 떠나봄 게시판.">
-  <meta property="og:image" content="img/og.jpg"><meta name="twitter:card" content="summary_large_image">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <meta property="og:image" content="%BASE_URL%img/og.jpg"><meta name="twitter:card" content="summary_large_image">
   <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="css/common.css"><link rel="stylesheet" href="css/board.css"><link rel="stylesheet" href="css/ai-chat.css">
 </head>
 <body>
-  <nav class="navbar navbar-expand-md fixed-top navbar-overlay"><div class="container"><a class="navbar-brand" href="index.html">떠나봄</a><button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="메뉴"><span class="navbar-toggler-icon"></span></button><div id="nav" class="collapse navbar-collapse"><ul class="navbar-nav ms-auto align-items-md-center"><li class="nav-item"><a class="nav-link" href="attractions.html">지역별 관광지</a></li><li class="nav-item"><a class="nav-link active" href="board.html">여행정보 공유</a></li><li class="nav-item" data-guest><button class="nav-link btn" data-bs-toggle="modal" data-bs-target="#signupModal">회원가입</button></li><li class="nav-item" data-guest><button class="nav-link btn" data-bs-toggle="modal" data-bs-target="#loginModal">로그인</button></li><li class="nav-item d-none" data-user><button class="nav-link btn" data-bs-toggle="modal" data-bs-target="#profileModal" id="navName"></button></li><li class="nav-item d-none" data-user><button class="nav-link btn" id="logoutBtn">로그아웃</button></li></ul></div></div></nav>
-
-  <header class="page-hero" style="background-image: url(img/busan.webp)">
-    <div class="page-hero-inner">
-      <p class="page-hero-eyebrow">COMMUNITY</p>
-      <h1>여행정보 공유</h1>
-      <p>다녀온 여행지의 꿀팁과 후기를 다른 여행자들과 나눠 보세요.</p>
-    </div>
-  </header>
-
-  <div class="container">
-    <section class="toolbar-card" aria-label="게시글 검색">
-      <div class="board-search">
-        <select id="bKey" class="form-select" aria-label="검색 기준"><option value="title">제목</option><option value="author">작성자</option></select>
-        <div class="search-input"><i class="bi bi-search"></i><input id="bWord" class="form-control" placeholder="검색어를 입력하세요" aria-label="검색어"></div>
-        <button class="btn btn-dark" id="bSearch">검색</button>
-      </div>
-      <button class="btn btn-primary btn-write" id="writeBtn"><i class="bi bi-pencil-square"></i>글쓰기</button>
-    </section>
-  </div>
-
-  <section class="section pt-5">
-    <div class="container">
-      <div class="section-head"><h2 class="section-title">여행 이야기</h2><p id="boardSummary"></p></div>
-      <div class="board-bar"><span id="pageInfo"></span><select id="bSort" class="form-select form-select-sm" aria-label="정렬"><option value="latest">최신순</option><option value="hits">조회순</option><option value="title">제목순</option></select></div>
-      <div class="board-card">
-        <table class="table board-table align-middle mb-0">
-          <thead><tr><th class="col-no d-none d-md-table-cell">번호</th><th>제목</th><th class="col-author">작성자</th><th class="col-hits d-none d-md-table-cell">조회</th><th class="col-date d-none d-sm-table-cell">작성일</th></tr></thead>
-          <tbody id="boardBody"></tbody>
-        </table>
-      </div>
-      <nav class="board-pages" id="boardPages" aria-label="페이지"></nav>
-    </div>
-  </section>
-
-  <footer class="site-footer">
-    <div class="container"><p class="mb-1">COPYRIGHT © TTEONABOM. ALL RIGHTS RESERVED.</p><p class="mb-0">Samsung SW AI Academy for Youth · 한국관광공사 TourAPI</p><p class="credits">배너 사진: Bernard Gagnon, Wikimedia Commons (CC0)</p></div>
-  </footer>
-
-  <div class="modal fade" id="postModal" tabindex="-1" aria-labelledby="postTitle"><div class="modal-dialog modal-dialog-centered modal-lg"><form class="modal-content" id="postForm"><div class="modal-header"><h2 class="modal-title" id="postTitle">글쓰기</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button></div><div class="modal-body"><input type="hidden" id="postNo"><label class="form-label" for="postSubject">제목</label><input id="postSubject" class="form-control mb-3" placeholder="제목을 입력하세요" maxlength="60" required><label class="form-label" for="postContent">내용</label><textarea id="postContent" class="form-control" rows="8" placeholder="여행 이야기를 들려주세요" required></textarea></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">취소</button><button class="btn btn-primary">저장</button></div></form></div></div>
-  <div class="modal fade" id="viewModal" tabindex="-1" aria-labelledby="vTitle"><div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><div><h2 class="modal-title" id="vTitle"></h2><div class="post-meta" id="vMeta"></div></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button></div><div class="modal-body"><div id="vContent" class="post-content"></div></div><div class="modal-footer d-none" id="vOwner"><button class="btn btn-outline-secondary" id="editBtn"><i class="bi bi-pencil"></i> 글수정</button><button class="btn btn-outline-danger" id="delBtn"><i class="bi bi-trash"></i> 글삭제</button></div></div></div></div>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="js/common.js"></script><script src="js/ai-chat.js"></script><script src="js/algorithms.js"></script><script src="js/board.js"></script>
-</body></html>
+  <div id="app"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

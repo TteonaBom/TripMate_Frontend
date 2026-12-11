@@ -48,6 +48,7 @@ footer.text-muted { color: rgba(255, 255, 255, .55) !important; }
 
 /* 모달 공통 */
 .modal-content { border: 0; border-radius: 1rem; box-shadow: 0 24px 60px rgba(20, 30, 70, .25); }
+.modal-content > form { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow: hidden; }
 .modal-header { align-items: flex-start; padding: 1.5rem 1.75rem 1rem; border-bottom: 1px solid #f1f2f6; }
 .modal-title { font-size: 1.2rem; font-weight: 800; letter-spacing: -.02em; }
 .modal-body { padding: 1.25rem 1.75rem; }
@@ -70,6 +71,11 @@ footer.text-muted { color: rgba(255, 255, 255, .55) !important; }
 .auth-switch { margin: 1rem 0 0; color: #888; font-size: .85rem; text-align: center; }
 .auth-switch button { padding: 0; border: 0; background: none; color: var(--trip); font-weight: 700; }
 .auth-switch button:hover { text-decoration: underline; }
+.auth-divider { display: flex; align-items: center; gap: .75rem; margin: 1.25rem 0 .9rem; color: #aaa; font-size: .8rem; }
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; border-top: 1px solid #e5e5e5; }
+/* 카카오 로그인 디자인 가이드: 배경 #FEE500, 글자 85% 검정 */
+.btn-kakao { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; padding: .7rem; border: 0; border-radius: 999px; background: #fee500; color: rgba(0, 0, 0, .85); font-weight: 700; }
+.btn-kakao:hover, .btn-kakao:focus-visible { background: #f5dc00; color: rgba(0, 0, 0, .85); }
 
 /* 푸터 */
 .site-footer { padding: 2rem 0; text-align: center; }
