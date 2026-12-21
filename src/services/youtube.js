@@ -1,6 +1,5 @@
 import { request } from './api'
-import { emptyPlan, PLAN_LIMIT } from '../composables/useTripPlan'
-import { load, save } from '../utils/storage'
+import { PLAN_LIMIT, createPlan, planPayload } from './plans'
 
 /** 유튜브 추천 코스 API (백엔드 /api/youtube-courses) */
 export const listCourses = (page = 1, size = 12) => request(`api/youtube-courses?page=${page}&size=${size}`)
@@ -40,15 +39,15 @@ export function coursePoints(course) {
   return points
 }
 
-/**
- * 코스를 "지역별 관광지" 화면의 여행 계획 초안(localStorage tripPlanDraft)으로 옮긴다.
- * 저장하지 않은 초안이 있으면 덮어쓰기 전에 묻는다. 옮긴 장소 수를 돌려주고, 취소하면 null.
- */
-export function copyToPlanDraft(course, confirm = window.confirm.bind(window)) {
-  const items = coursePoints(course).slice(0, PLAN_LIMIT)
-  if (!items.length) return 0
-  const draft = load('tripPlanDraft', {})
-  if (draft.dirty && draft.items?.length && !confirm('작성 중인 여행 계획이 있어요. 이 코스로 바꿀까요?')) return null
-  save('tripPlanDraft', { ...emptyPlan(), title: (course.title || '').slice(0, 50), items, dirty: true })
-  return items.length
+/** 여행계획에 담을 관광지 번호: 연결된 관광지만, 같은 관광지는 한 번만, 방문 순서대로 최대 PLAN_LIMIT 곳 */
+export function planAttractionNos(course) {
+  const nos = []
+  for (const place of course?.places || []) {
+    const no = place.attraction?.no
+    if (no != null && !nos.includes(no)) nos.push(no)
+  }
+  return nos.slice(0, PLAN_LIMIT)
 }
+
+/** 코스의 관광지로 새 여행계획을 만든다. (여행계획 API 규칙: 이름·기간 필수는 planPayload 가 확인) */
+export const createPlanFromCourse = (course, fields) => createPlan(planPayload(fields, planAttractionNos(course)))

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { cleanup, click, input, jsonResponse, mount, settle, submit } from './helpers'
 
-vi.mock('../src/components/attractions/PlanMap.vue', () => ({ default: { props: ['items'], render() { return null } } }))
+vi.mock('../src/components/plans/PlanMap.vue', () => ({ default: { props: ['items'], render() { return null } } }))
 
 const summary = { courseId: 7, videoId: 'abcDEF12_-3', url: 'https://www.youtube.com/watch?v=abcDEF12_-3', title: '부산 1박2일', channelTitle: '여행채널', thumbnailUrl: 'h.jpg', regionName: '부산', extractedBy: 'DESCRIPTION', placeCount: 3, matchedCount: 2 }
 const detail = {
@@ -23,7 +23,7 @@ async function setup(fetch) {
   const { default: YoutubeView } = await import('../src/views/YoutubeView.vue')
   router = createRouter({ history: createMemoryHistory(), routes: [
     { path: '/youtube.html', component: { render: () => null } },
-    { path: '/attractions.html', component: { render: () => null } },
+    { path: '/plans.html', name: 'plans', component: { render: () => null } },
   ] })
   await router.push('/youtube.html'); await router.isReady()
   return mount(YoutubeView, { plugins: [router] })
@@ -92,27 +92,41 @@ it('로그인하면 주소로 코스를 뽑아 상세를 열고, 서버 오류�
   expect(document.querySelector('.modal-title').textContent).toBe('부산 1박2일')
 })
 
-it('여행 계획으로 가져가면 연결된 관광지만 초안에 담고 계획 화면으로 이동한다', async () => {
-  const fetch = vi.fn(async url => String(url).includes('youtube-courses/7')
-    ? jsonResponse(detail) : jsonResponse({ items: [summary], total: 1, page: 1, size: 12 }))
+it('여행계획으로 만들면 이름·기간을 받아 연결된 관광지만 순서대로 저장하고 계획 화면으로 이동한다', async () => {
+  const fetch = vi.fn(async (url, options) => {
+    if (options?.method === 'POST') return jsonResponse({ planId: 31, title: '부산 1박2일' }, 201)
+    return String(url).includes('youtube-courses/7')
+      ? jsonResponse(detail) : jsonResponse({ items: [summary], total: 1, page: 1, size: 12 })
+  })
   const root = await setup(fetch)
   root.querySelector('.yt-card').click(); await settle()
 
-  await click('여행 계획으로 가져가기 (2곳)')
-  await settle()
+  // 로그인하지 않았으면 로그인 창
+  await click('여행계획으로 만들기 (2곳)')
+  const { useAuth } = await import('../src/stores/auth')
+  expect(useAuth().modal.value).toBe('login')
+  useAuth().closeAuth(); useAuth().setUser({ userId: 'owner', name: '여행자' }); await settle()
 
-  const draft = JSON.parse(localStorage.getItem('tripPlanDraft'))
-  expect(draft.title).toBe('부산 1박2일')
-  expect(draft.items.map(item => [item.no, item.lat, item.lng])).toEqual([[2001, 35.188, 129.223], [2002, 35.097, 129.01]])
-  expect(router.currentRoute.value.fullPath).toBe('/attractions.html#planSection')
+  await click('여행계획으로 만들기 (2곳)')
+  expect(document.querySelector('#planTitle').value).toBe('부산 1박2일')
+  // 기간이 없으면 서버에 보내지 않는다.
+  await submit('.yt-plan-form')
+  expect(document.body.textContent).toContain('여행 시작일과 종료일을 모두 선택해 주세요.')
+  expect(fetch.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false)
+
+  await input('#planStart', '2027-01-10'); await input('#planEnd', '2027-01-11')
+  await submit('.yt-plan-form')
+  const post = fetch.mock.calls.find(([, options]) => options?.method === 'POST')
+  expect(String(post[0])).toContain('api/plans')
+  expect(JSON.parse(post[1].body)).toMatchObject({ title: '부산 1박2일', startDate: '2027-01-10', endDate: '2027-01-11', attractionNos: [2001, 2002] })
+  await settle()
+  expect(router.currentRoute.value.fullPath).toBe('/plans.html?planId=31')
 })
 
-it('작성 중인 계획이 있으면 덮어쓰기 전에 묻고, 취소하면 그대로 둔다', async () => {
-  const { copyToPlanDraft } = await import('../src/services/youtube')
-  localStorage.setItem('tripPlanDraft', JSON.stringify({ title: '내 계획', items: [{ no: 1, lat: 35, lng: 129 }], dirty: true }))
-
-  expect(copyToPlanDraft(detail, () => false)).toBeNull()
-  expect(JSON.parse(localStorage.getItem('tripPlanDraft')).title).toBe('내 계획')
-  expect(copyToPlanDraft(detail, () => true)).toBe(2)
-  expect(copyToPlanDraft({ places: [detail.places[1]] }, () => true)).toBe(0)
+it('관광지 번호는 중복 없이 방문 순서대로, 연결된 곳이 없으면 비어 있다', async () => {
+  const { planAttractionNos } = await import('../src/services/youtube')
+  const places = [...detail.places, { ...detail.places[0], visitOrder: 4 }]
+  expect(planAttractionNos({ places })).toEqual([2001, 2002])
+  expect(planAttractionNos({ places: [detail.places[1]] })).toEqual([])
+  expect(planAttractionNos(null)).toEqual([])
 })

@@ -1,14 +1,16 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppModal from '../components/AppModal.vue'
-import PlanMap from '../components/attractions/PlanMap.vue'
+import PlanMap from '../components/plans/PlanMap.vue'
+import PlanFields from '../components/plans/PlanFields.vue'
+import { emptyFields } from '../services/plans'
 import { useAuth } from '../stores/auth'
 import { assetUrl } from '../utils/storage'
-import { collectCourse, copyToPlanDraft, coursePoints, embedUrl, formatTime, getCourse, listCourses, MATCH_LABELS, SOURCE_LABELS } from '../services/youtube'
+import { collectCourse, coursePoints, createPlanFromCourse, embedUrl, formatTime, getCourse, listCourses, MATCH_LABELS, planAttractionNos, SOURCE_LABELS } from '../services/youtube'
 
 const PAGE_SIZE = 12
-const { user, openAuth } = useAuth()
+const { user, openAuth, setUser } = useAuth()
 const router = useRouter()
 
 const url = ref('')
@@ -24,6 +26,10 @@ const course = ref(null)
 const detailError = ref('')
 const playFrom = ref(null)
 const points = computed(() => coursePoints(course.value))
+const planNos = computed(() => planAttractionNos(course.value))
+const planning = ref(false)
+const savingPlan = ref(false)
+const planFields = reactive(emptyFields())
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
 
 async function loadList(target = page.value) {
@@ -56,19 +62,34 @@ async function collect() {
   }
 }
 
-function show(detail) { course.value = detail; playFrom.value = null; detailError.value = '' }
+function show(detail) { course.value = detail; playFrom.value = null; detailError.value = ''; planning.value = false }
 async function open(item) {
   detailError.value = ''
   try { show(await getCourse(item.courseId)) } catch (error) { listError.value = error.message }
 }
 function close() { course.value = null }
 
-function takeToPlan() {
-  const count = copyToPlanDraft(course.value)
-  if (count === null) return
-  if (!count) { detailError.value = '관광지와 연결된 장소가 없어 여행 계획으로 옮길 수 없어요.'; return }
-  course.value = null
-  router.push({ path: '/attractions.html', hash: '#planSection' })
+function startPlan() {
+  if (!user.value) { openAuth('login', '로그인한 후 여행계획을 만들 수 있어요.'); return }
+  Object.assign(planFields, emptyFields(), { title: (course.value.title || '').slice(0, 50) })
+  detailError.value = ''
+  planning.value = true
+  nextTick(() => document.getElementById('planStart')?.focus())
+}
+
+async function savePlan() {
+  if (savingPlan.value) return
+  savingPlan.value = true; detailError.value = ''
+  try {
+    const plan = await createPlanFromCourse(course.value, planFields)
+    course.value = null
+    router.push({ name: 'plans', query: { planId: plan.planId } })
+  } catch (error) {
+    if (error.status === 401) { setUser(null); openAuth('login', '로그인이 만료되었습니다. 다시 로그인해 주세요.') }
+    else detailError.value = error.message
+  } finally {
+    savingPlan.value = false
+  }
 }
 
 onMounted(() => loadList(1))
@@ -136,11 +157,16 @@ onMounted(() => loadList(1))
             </ol>
           </div>
         </div>
+        <form v-if="planning" class="yt-plan-form" @submit.prevent="savePlan">
+          <h3>새 여행계획 만들기 <small>관광지 {{ planNos.length }}곳을 방문 순서대로 담아요</small></h3>
+          <PlanFields :fields="planFields" />
+          <div class="yt-plan-actions"><button type="button" class="btn btn-light" @click="planning = false">취소</button><button class="btn btn-primary" :disabled="savingPlan">{{ savingPlan ? '만드는 중…' : '여행계획 만들기' }}</button></div>
+        </form>
         <p v-if="detailError" class="text-danger mt-3 mb-0" role="alert">{{ detailError }}</p>
       </div>
       <div class="modal-footer">
         <a class="btn btn-light" :href="course.url" target="_blank" rel="noopener noreferrer"><i class="bi bi-youtube"></i> 유튜브에서 보기</a>
-        <button type="button" class="btn btn-primary" :disabled="!points.length" @click="takeToPlan"><i class="bi bi-journal-plus"></i> 여행 계획으로 가져가기 ({{ points.length }}곳)</button>
+        <button v-if="!planning" type="button" class="btn btn-primary" :disabled="!planNos.length" @click="startPlan"><i class="bi bi-journal-plus"></i> 여행계획으로 만들기 ({{ planNos.length }}곳)</button>
       </div>
     </template>
   </AppModal>
