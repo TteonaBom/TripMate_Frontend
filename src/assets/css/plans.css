@@ -24,9 +24,8 @@
 .plan-stat strong { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
 .plan-stat.highlight strong { color: #ffe08a; }
 .plan-stat strong small { font-size: .95rem; font-weight: 700; opacity: .85; }
-.plan-method { margin-left: auto; padding: .4rem .9rem; border-radius: 999px; background: rgba(255, 255, 255, .15); font-size: .8rem; }
+.plan-method { flex-basis: 100%; text-align: left; font-size: .75rem; line-height: 1.4; }
 .plan-method:empty { display: none; }
-.plan-method i { margin-right: .35rem; }
 .plan-card { height: 460px; }
 .plan-clear { margin-left: .6rem; padding: 0; border: 0; background: none; color: #d0473b; font-size: .8rem; font-weight: 700; }
 .plan-list { flex: 1; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
@@ -57,7 +56,7 @@
 .plan-msg { flex: 1; margin: 0; color: #888; font-size: .85rem; }
 .plan-msg.ok { color: #2e9e5b; }
 .plan-msg.error { color: #d0473b; }
-.plan-optimize { margin-left: .6rem; padding: .25rem .8rem; border: 0; border-radius: 999px; background: #fff; color: var(--trip); font-size: .8rem; font-weight: 800; }
+.plan-optimize { margin-left: auto; padding: .25rem .8rem; border: 0; border-radius: 999px; background: #fff; color: var(--trip); font-size: .8rem; font-weight: 800; }
 .plan-optimize i { margin-right: .3rem; }
 .plan-hint { margin-left: .4rem; color: #aaa; font-size: .75rem; font-weight: 400; }
 /* 드래그 앤 드롭: 끄는 중인 항목은 흐리게, 놓을 위치는 위쪽 선으로 표시 */
@@ -100,7 +99,7 @@
 @media (max-width: 991px) {
   .plan-card { height: auto; max-height: 420px; }
   #planMap { height: 360px; }
-  .plan-method { margin-left: 0; }
+  .plan-optimize { margin-left: 0; }
   .plan-form-top { grid-template-columns: 1fr minmax(300px, 1.4fr); }
 }
 @media (max-width: 767px) {

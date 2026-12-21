@@ -149,7 +149,9 @@ function drop(event, index) {
       <div class="plan-stat"><span>지금 순서로 가면</span><strong>{{ formatKm(currentDistance) }}</strong></div>
       <div class="plan-stat"><span>최단 경로</span><strong>{{ formatKm(optimized.distance) }}</strong></div>
       <div class="plan-stat highlight"><span>줄일 수 있는 거리</span><strong>{{ formatKm(savings) }} <small>({{ currentDistance > 0 ? Math.round(savings / currentDistance * 100) : 0 }}%)</small></strong></div>
-      <div class="plan-method"><span v-if="optimized.method === 'bitmask-dp'"><i class="bi bi-cpu"></i>비트마스크 DP로 계산한 <b>정확한 최단 경로</b></span><span v-else-if="optimized.method !== 'trivial'"><i class="bi bi-cpu"></i>최근접 이웃 + 2-opt로 계산한 <b>근사 최단 경로</b> (12곳 초과)</span><button v-if="editing && savings >= 0.001" type="button" class="plan-optimize" :disabled="busy" @click="plan.optimize"><i class="bi bi-magic"></i>최단 순서로 바꾸기</button></div>
+      <button v-if="editing && savings >= 0.001" type="button" class="plan-optimize" :disabled="busy" @click="plan.optimize"><i class="bi bi-magic"></i>최단 순서로 바꾸기</button>
+      <small v-if="optimized.method === 'bitmask-dp'" class="plan-method">비트마스크 DP로 계산한 정확한 최단 경로</small>
+      <small v-else-if="optimized.method !== 'trivial'" class="plan-method">최근접 이웃 + 2-opt로 계산한 근사 최단 경로 (12곳 초과)</small>
     </div>
     <div v-if="state.items.length" class="row g-4">
       <div class="col-lg-5"><div class="list-card plan-card">
