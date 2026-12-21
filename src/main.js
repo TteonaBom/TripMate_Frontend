@@ -7,6 +7,7 @@ import './assets/css/common.css'
 import './assets/css/home.css'
 import './assets/css/board.css'
 import './assets/css/attractions.css'
+import './assets/css/plans.css'
 import './assets/css/ai-chat.css'
 
 createApp(App).use(router).mount('#app')

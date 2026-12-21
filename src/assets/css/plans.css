@@ -1,0 +1,106 @@
+.plans-hero { min-height: 320px; }
+.plan-section { position: relative; padding-top: 0; margin-top: -3rem; }
+.plan-toolbar, .plan-switch, .plan-empty { display: flex; align-items: center; gap: .8rem; }
+.plan-toolbar { justify-content: space-between; margin-bottom: 1.25rem; }
+.plan-form .plan-toolbar { padding-bottom: 1.1rem; border-bottom: 1px solid #eceef3; }
+.plan-toolbar h2, .plan-empty h2 { margin: 0; font-size: 1.22rem; font-weight: 800; }
+.plan-toolbar small { margin-left: .35rem; color: var(--trip); font-size: .9rem; }
+.plan-switch { min-width: 0; max-width: 68%; }
+.plan-switch select { width: min(320px, 100%); min-width: 0; text-overflow: ellipsis; }
+.plan-toolbar .btn, .plan-empty .btn { display: inline-flex; align-items: center; gap: .45rem; padding: .55rem 1.05rem; flex-shrink: 0; border-radius: 2rem; font-size: .9rem; font-weight: 700; }
+.plan-toolbar .btn-light { color: var(--trip-dark); background: #eef0fd; }
+.plan-empty { padding: 2rem; gap: 1.4rem; background: var(--sand); border-radius: 1rem; }
+.plan-empty > i { display: grid; place-items: center; flex: 0 0 58px; height: 58px; border-radius: 50%; background: #e5e9ff; color: var(--trip); font-size: 1.6rem; }
+.plan-empty p { margin: .35rem 0 0; color: #606779; font-size: .9rem; }
+.plan-empty .btn { margin-left: auto; }
+
+.plan-summary { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 2.5rem; margin-bottom: 1.5rem; padding: 1.25rem 1.75rem; border-radius: .9rem; background: linear-gradient(135deg, #6f82ec, #5468dc); color: #fff; }
+.plan-stat span { display: block; font-size: .78rem; opacity: .8; }
+.plan-stat strong { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
+.plan-stat.highlight strong { color: #ffe08a; }
+.plan-stat strong small { font-size: .95rem; font-weight: 700; opacity: .85; }
+.plan-method { margin-left: auto; padding: .4rem .9rem; border-radius: 999px; background: rgba(255, 255, 255, .15); font-size: .8rem; }
+.plan-method:empty { display: none; }
+.plan-method i { margin-right: .35rem; }
+.plan-card { height: 460px; }
+.plan-clear { margin-left: .6rem; padding: 0; border: 0; background: none; color: #d0473b; font-size: .8rem; font-weight: 700; }
+.plan-list { flex: 1; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.plan-item { display: flex; align-items: center; gap: .85rem; padding: .8rem 1.25rem; border-bottom: 1px solid #f1f2f6; }
+.plan-no { display: grid; flex: 0 0 34px; place-items: center; height: 34px; border-radius: 50%; background: #eef0fd; color: var(--trip); font-size: .85rem; font-weight: 800; }
+.plan-no.start { background: var(--trip); color: #fff; font-size: .68rem; }
+.plan-item .place-info { flex: 1; }
+.plan-item .place-addr i { color: var(--trip); }
+.plan-actions { display: flex; gap: .2rem; }
+.plan-actions button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: #b4b9c8; }
+.plan-actions button:hover { background: var(--sand); color: var(--trip); }
+.plan-actions [data-remove]:hover { color: #d0473b; }
+#planMap { height: 460px; }
+.plan-marker span { display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid #fff; border-radius: 50%; background: var(--trip); color: #fff; font-size: .8rem; font-weight: 800; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+.plan-marker.start span { background: #f08a4b; }
+
+/* F104 계획 정보 입력 폼 */
+.plan-form { margin-bottom: 2.25rem; padding: 1.75rem 2rem; border-radius: .9rem; background: #fff; box-shadow: 0 14px 40px rgba(30, 40, 90, .12); }
+.plan-form-top { display: grid; grid-template-columns: 1.3fr minmax(320px, 1.6fr) 1fr; gap: 1rem; margin-bottom: 1rem; }
+.plan-form-top > *, .plan-date-row input { min-width: 0; } /* 좁은 화면에서 입력칸이 칸 밖으로 넘치지 않게 */
+.plan-date-row { display: flex; align-items: center; gap: .4rem; }
+.plan-date-row span { color: #999; }
+.plan-form textarea { resize: vertical; }
+.plan-form-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+.plan-form-actions .btn { display: inline-flex; align-items: center; gap: .35rem; padding: .45rem 1.1rem; border-radius: 999px; font-size: .88rem; font-weight: 700; }
+.plan-form-actions .btn-light { border: 1px solid #dfe2ea; background: #fff; }
+.plan-form-actions [hidden] { display: none !important; }
+.plan-msg { flex: 1; margin: 0; color: #888; font-size: .85rem; }
+.plan-msg.ok { color: #2e9e5b; }
+.plan-msg.error { color: #d0473b; }
+.plan-optimize { margin-left: .6rem; padding: .25rem .8rem; border: 0; border-radius: 999px; background: #fff; color: var(--trip); font-size: .8rem; font-weight: 800; }
+.plan-optimize i { margin-right: .3rem; }
+.plan-hint { margin-left: .4rem; color: #aaa; font-size: .75rem; font-weight: 400; }
+/* 드래그 앤 드롭: 끄는 중인 항목은 흐리게, 놓을 위치는 위쪽 선으로 표시 */
+.plan-item[draggable="true"] { cursor: grab; }
+.plan-item.dragging { opacity: .4; }
+.plan-item.drop-before { box-shadow: inset 0 3px 0 var(--trip); }
+.plan-item.drop-after { box-shadow: inset 0 -3px 0 var(--trip); }
+.plan-grip { color: #c8ccd8; }
+
+/* 관광지에서 담을 여행계획 선택 */
+.plan-picker .plan-form-top { grid-template-columns: 1fr; }
+.plan-picker .modal-title, .plan-picker .picker-place, .plan-choice span, .picker-result { overflow-wrap: anywhere; }
+.plan-picker .picker-place { display: flex; gap: .45rem; padding: .8rem 1rem; background: var(--sand); border-radius: .7rem; font-weight: 700; }
+.picker-place i, .picker-result i { color: var(--trip); }
+.plan-picker legend { font-size: .92rem; font-weight: 700; }
+.plan-choice { display: flex; align-items: center; gap: .85rem; margin-bottom: .6rem; padding: .85rem 1rem; border-radius: .7rem; border: 1px solid #dfe2ea; cursor: pointer; }
+.plan-choice:has(input:checked) { border-color: var(--trip); background: #f3f5ff; }
+.plan-choice:has(input:disabled) { opacity: .6; cursor: default; }
+.plan-choice input { margin-top: 0; flex-shrink: 0; }
+.plan-choice span { flex: 1; min-width: 0; }
+.plan-choice small { display: block; font-size: .82rem; color: #626b80; }
+.plan-picker .btn-link { padding-left: 0; color: var(--trip-dark); font-weight: 700; font-size: .9rem; text-decoration: none; }
+.plan-picker .modal-footer { padding-top: .25rem; }
+.picker-result { text-align: center; }
+.picker-result i { display: block; margin-bottom: .6rem; font-size: 2.6rem; }
+.picker-result strong { font-size: 1.2rem; }
+.picker-result p { margin: .25rem 0; color: #606779; }
+
+@media (max-width: 991px) {
+  .plan-card { height: auto; max-height: 420px; }
+  #planMap { height: 360px; }
+  .plan-method { margin-left: 0; }
+  .plan-form-top { grid-template-columns: 1fr minmax(300px, 1.4fr); }
+}
+@media (max-width: 767px) {
+  .plan-section { margin-top: -2rem; }
+  .plan-form { padding: 1.25rem; }
+  .plan-form-top { grid-template-columns: 1fr; }
+  .plan-form .plan-toolbar { align-items: flex-start; flex-direction: column; }
+  .plan-switch { max-width: 100%; width: 100%; }
+  .plan-switch select { flex: 1; }
+  .plan-form-actions .plan-msg { flex-basis: 100%; }
+  .plan-empty { flex-direction: column; text-align: center; }
+  .plan-empty > i { width: 58px; }
+  .plan-empty .btn { margin: 0; }
+  .plan-item { padding-inline: .75rem; gap: .45rem; }
+  .plan-grip { display: none; }
+  .plan-hint { display: none; }
+  .plan-picker .modal-body, .plan-picker .modal-footer { padding-inline: 1rem; }
+  .plan-picker .modal-footer .btn { padding-inline: .85rem; font-size: .88rem; }
+}

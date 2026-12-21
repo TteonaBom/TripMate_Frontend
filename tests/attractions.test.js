@@ -4,7 +4,6 @@ import { cleanup, click, input, jsonResponse, mount, settle, submit } from './he
 
 vi.mock('../src/components/attractions/AttractionMap.vue', () => ({ default: { render: () => null } }))
 vi.mock('../src/components/attractions/AttractionChart.vue', () => ({ default: { render: () => null } }))
-vi.mock('../src/components/attractions/PlanMap.vue', () => ({ default: { render: () => null } }))
 beforeEach(() => { vi.resetModules(); localStorage.clear() })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 const attraction = (no, title) => ({ no, title, latitude: 35, longitude: 129, contentTypeId: 12 })
