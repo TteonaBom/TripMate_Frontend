@@ -48,3 +48,5 @@
   .btn-write { width: 100%; justify-content: center; }
   .board-table .col-author { width: 100px; }
 }
+/* 자동완성 컴포넌트가 입력창을 감싸므로 돋보기 아이콘이 입력창 위에 보이게 한다. */
+.search-input > i { z-index: 1; pointer-events: none; }
