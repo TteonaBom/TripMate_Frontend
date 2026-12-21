@@ -10,6 +10,7 @@ export default defineConfig(({ mode }) => {
   const proxy = {
     [apiPath]: {
       target,
+      ws: true,
       changeOrigin: true,
       cookiePathRewrite: base,
       rewrite: path => `${env.API_PROXY_CONTEXT ?? '/tteonabom'}/api${path.slice(apiPath.length)}`,
