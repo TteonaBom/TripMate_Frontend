@@ -50,7 +50,7 @@ it('다른 사람의 글에는 수정·삭제 버튼이 없다', async () => {
   expect(document.querySelector('[role="dialog"]').textContent).not.toContain('글수정')
   expect(JSON.parse(localStorage.getItem('posts'))[0].hits).toBe(1)
 })
-it('홈에서 쓴 글을 같은 저장소로 보내고 옆 추천 카드는 먼저 선택한다', async () => {
+it('홈에서 쓴 글을 같은 저장소로 보낸다', async () => {
   localStorage.setItem('session', JSON.stringify({ id: 'owner', name: '작성자' }))
   const { default: HomeView } = await import('../src/views/HomeView.vue')
   const router = createRouter({ history: createMemoryHistory(), routes: [
@@ -60,9 +60,8 @@ it('홈에서 쓴 글을 같은 저장소로 보내고 옆 추천 카드는 먼�
   ] })
   await router.push('/'); await router.isReady()
   await mount(HomeView, { plugins: [router] })
-  document.querySelectorAll('.reco-slide')[1].click(); await settle()
-  expect(router.currentRoute.value.path).toBe('/')
-  expect(document.querySelectorAll('.reco-slide')[1].classList.contains('active')).toBe(true)
+  // 추천 여행지는 /recommend.html 페이지로 옮겨서 홈에는 없다.
+  expect(document.querySelector('#recommend')).toBeNull()
   await input('#qTitle', '부산 여행')
   await input('#qPlace', '해운대')
   await input('#qContent', '즐거운 여행')

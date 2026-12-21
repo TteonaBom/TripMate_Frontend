@@ -9,6 +9,6 @@ import './assets/css/board.css'
 import './assets/css/attractions.css'
 import './assets/css/plans.css'
 import './assets/css/ai-chat.css'
-import './assets/css/youtube.css'
+import './assets/css/recommend.css'
 
 createApp(App).use(router).mount('#app')

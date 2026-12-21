@@ -1,53 +1,70 @@
 import { request } from './api'
-import { PLAN_LIMIT, createPlan, planPayload } from './plans'
+import { PLAN_LIMIT, emptyFields } from './plans'
+import { load, save } from '../utils/storage'
 
-/** 유튜브 추천 코스 API (백엔드 /api/youtube-courses) */
-export const listCourses = (page = 1, size = 12) => request(`api/youtube-courses?page=${page}&size=${size}`)
-export const getCourse = courseId => request('api/youtube-courses/' + encodeURIComponent(courseId))
-export const collectCourse = url => request('api/youtube-courses', { method: 'POST', json: { url } })
+/** 유튜브·예능 추천 코스 API (백엔드 /api/youtube-courses, /api/youtube-channels) */
+export const CATEGORIES = { YOUTUBER: '여행 유튜버', VARIETY: '예능' }
+export const PAGE_SIZE = 12
+const query = params => Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
+  .map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
 
-export const SOURCE_LABELS = { DESCRIPTION: '설명란', COMMENT: '댓글', AI: 'AI 분석', NONE: '장소 없음' }
-export const MATCH_LABELS = { EXACT: '관광지 일치', SIMILAR: '비슷한 관광지', NONE: '관광지 없음' }
+export const listCourses = (category, { channelId, page = 1, size = PAGE_SIZE } = {}) =>
+  request('api/youtube-courses?' + query({ category, channelId, page, size }))
+/** 탭 안의 채널 거르기 버튼: 코스가 있는 채널과 코스 수 */
+export const listCourseChannels = category => request('api/youtube-courses/channels?' + query({ category }))
+/** 관리자: 코스 삭제 (목록에서 빠지고 채널 일괄 수집에서도 다시 넣지 않는다) */
+export const deleteCourse = courseId => request('api/youtube-courses/' + courseId, { method: 'DELETE' })
+export const collectCourse = (url, category) => request('api/youtube-courses', { method: 'POST', json: { url, category } })
 
-/** 83 → "1:23", 3723 → "1:02:03" */
-export function formatTime(seconds) {
-  if (seconds == null) return ''
-  const h = Math.floor(seconds / 3600)
-  const m = Math.floor((seconds % 3600) / 60)
-  const s = String(seconds % 60).padStart(2, '0')
-  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
+/** 관리자: 수집할 채널 등록·삭제·일괄 수집 */
+export const listChannels = () => request('api/youtube-channels')
+export const registerChannel = (channel, category) => request('api/youtube-channels', { method: 'POST', json: { channel, category } })
+export const deleteChannel = channelId => request('api/youtube-channels/' + encodeURIComponent(channelId), { method: 'DELETE' })
+export const collectChannel = (channelId, { max = 20, refresh = false } = {}) =>
+  request(`api/youtube-channels/${encodeURIComponent(channelId)}/collect?` + query({ max, refresh }), { method: 'POST' })
+
+/** 일괄 수집 결과를 한 줄로 */
+export function collectSummary(result) {
+  const parts = [`최근 영상 ${result.checked}개 중 ${result.saved}개 코스 저장`]
+  if (result.alreadyCollected) parts.push(`이미 수집 ${result.alreadyCollected}개`)
+  if (result.skipped) parts.push(`장소 부족(해외 영상 등) ${result.skipped}개`)
+  if (result.failed) parts.push(`실패 ${result.failed}개`)
+  return result.title + ': ' + parts.join(', ') + (result.stoppedReason ? ` (중단: ${result.stoppedReason})` : '')
 }
 
-/** 개인정보 보호 모드(youtube-nocookie) 퍼가기 주소. start 초부터 재생 */
-export function embedUrl(videoId, start) {
-  const query = start == null ? '' : `?start=${start}&autoplay=1`
-  return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}${query}`
-}
+/** 카드의 "출처: 곽튜브 · EP.12". 회차를 모르면 출처만 */
+export const courseSource = course => [course.channelTitle || CATEGORIES[course.category], course.episode].filter(Boolean).join(' · ')
 
-/** 관광지와 연결된 장소만, 같은 관광지는 한 번만, 지도에 찍을 수 있는 것만 방문 순서대로 */
-export function coursePoints(course) {
-  const seen = new Set()
-  const points = []
-  for (const place of course?.places || []) {
+/** 코스 장소 → 여행계획 초안 항목. 관광지와 연결된 장소만, 같은 관광지는 한 번만, 방문 순서대로 */
+export function planItems(places) {
+  const items = []
+  for (const place of places || []) {
     const a = place.attraction
-    if (!a || seen.has(a.no)) continue
-    const lat = Number(a.latitude), lng = Number(a.longitude)
-    if (!lat || !lng) continue
-    seen.add(a.no)
-    points.push({ no: a.no, title: a.title, addr: a.addr1 || '', type: String(a.contentTypeId ?? ''), image: a.firstImage1 || '', lat, lng })
+    if (!a || items.some(item => item.no === a.no)) continue
+    items.push({ no: a.no, title: a.title, addr: a.addr1 || '', type: String(a.contentTypeId ?? ''), image: a.firstImage1 || '', lat: Number(a.latitude), lng: Number(a.longitude) })
   }
-  return points
+  return items
 }
 
-/** 여행계획에 담을 관광지 번호: 연결된 관광지만, 같은 관광지는 한 번만, 방문 순서대로 최대 PLAN_LIMIT 곳 */
-export function planAttractionNos(course) {
-  const nos = []
-  for (const place of course?.places || []) {
-    const no = place.attraction?.no
-    if (no != null && !nos.includes(no)) nos.push(no)
-  }
-  return nos.slice(0, PLAN_LIMIT)
+/**
+ * 장소를 "내 여행 계획" 페이지의 새 계획 초안(localStorage tripPlanDraft)에 담는다. 비회원도 담을 수 있다. (기획서 2-2 ④)
+ * - 담고 있던 새 계획 초안이 있으면 거기에 이어서 담는다. (이미 담긴 관광지는 건너뜀, 최대 PLAN_LIMIT 곳)
+ * - 저장한 계획을 수정하던 중이면 그 수정 내용이 사라지므로 먼저 묻는다. 취소하면 null.
+ * @returns {{ added: number, duplicate: number, overflow: number } | null}
+ */
+export function addToPlanDraft(items, { title = '', userId = null } = {}, confirm = window.confirm.bind(window)) {
+  const draft = load('tripPlanDraft', {})
+  const mine = !draft.owner || draft.owner === userId
+  if (mine && draft.dirty && draft.planId && !confirm('수정 중인 여행계획이 있어요. 새 여행계획에 담을까요? (수정하던 내용은 사라져요)')) return null
+  const keep = mine && draft.dirty && !draft.planId && Array.isArray(draft.items)
+  const base = keep ? draft : { planId: null, ...emptyFields(), items: [], savedOrder: null }
+  const existing = base.items.filter(item => item?.no)
+  const fresh = items.filter(item => !existing.some(old => old.no === item.no))
+  const added = fresh.slice(0, Math.max(0, PLAN_LIMIT - existing.length))
+  const { owner, ...rest } = base
+  save('tripPlanDraft', {
+    ...rest, ...(keep && owner ? { owner } : {}),
+    title: base.title || title.slice(0, 50), planId: null, savedOrder: null, items: [...existing, ...added], dirty: true,
+  })
+  return { added: added.length, duplicate: items.length - fresh.length, overflow: fresh.length - added.length }
 }
-
-/** 코스의 관광지로 새 여행계획을 만든다. (여행계획 API 규칙: 이름·기간 필수는 planPayload 가 확인) */
-export const createPlanFromCourse = (course, fields) => createPlan(planPayload(fields, planAttractionNos(course)))

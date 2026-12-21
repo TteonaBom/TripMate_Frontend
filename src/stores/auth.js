@@ -10,7 +10,8 @@ let revision = 0
 
 export function setUser(member) {
   revision++
-  user.value = member ? { id: member.userId ?? member.id, name: member.name } : null
+  // role 은 관리자 화면(유튜브 채널 관리)을 보여 줄지 정하는 데만 쓴다. 실제 권한 확인은 서버가 한다.
+  user.value = member ? { id: member.userId ?? member.id, name: member.name, ...(member.role ? { role: member.role } : {}) } : null
   if (user.value) save('session', user.value)
   else remove('session')
 }
