@@ -13,6 +13,13 @@
 .plan-empty .btn { margin-left: auto; }
 
 .plan-summary { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 2.5rem; margin-bottom: 1.5rem; padding: 1.25rem 1.75rem; border-radius: .9rem; background: linear-gradient(135deg, #6f82ec, #5468dc); color: #fff; }
+.plan-departure { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .8rem; margin: 0 0 1rem; font-size: .95rem; }
+.plan-departure span { color: var(--trip-dark); font-size: .88rem; font-weight: 700; }
+.plan-departure strong { overflow-wrap: anywhere; }
+.plan-departure small { color: #626b80; }
+.plan-departure i, .plan-start-here i { margin-right: .35rem; }
+.plan-start-here { display: inline-flex; align-items: center; margin-top: .4rem; padding: .27rem .65rem; border: 1px solid #d9defc; border-radius: 1rem; background: #f4f6ff; color: var(--trip-dark); font-size: .78rem; font-weight: 700; }
+.plan-start-here:enabled:is(:hover, :focus-visible) { background: var(--trip); border-color: var(--trip); color: #fff; }
 .plan-stat span { display: block; font-size: .78rem; opacity: .8; }
 .plan-stat strong { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
 .plan-stat.highlight strong { color: #ffe08a; }

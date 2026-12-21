@@ -17,6 +17,7 @@ const { user, openAuth } = useAuth()
 const plan = useTripPlan(Number(route.query.planId))
 const { state, plans, loadingList, editing, message, messageKind, busy, currentDistance, optimized, savings, routable } = plan
 const dragging = ref(null)
+const visitList = ref(null)
 const dropIndex = ref(null)
 const dropAfter = ref(false)
 
@@ -40,6 +41,15 @@ function startEditing() {
 }
 function browse() {
   router.push({ name: 'attractions', query: { planId: state.planId } })
+}
+async function setDeparture(index) {
+  // 방문 순서의 첫 장소가 지도, 최단 경로 계산, 저장에 쓰이는 출발지다.
+  plan.move(index, 0)
+  await nextTick()
+  if (visitList.value) {
+    visitList.value.scrollTop = 0
+    visitList.value.firstElementChild?.focus({ preventScroll: true })
+  }
 }
 function leg(item, index) {
   if (!hasCoordinates(item)) return '위치 정보 없음'
@@ -129,6 +139,11 @@ function drop(event, index) {
       <div><h2>아직 담은 관광지가 없어요</h2><p>지역별 관광지에서 가고 싶은 곳을 골라 보세요.</p></div>
       <button type="button" class="btn btn-primary" :disabled="busy" @click="browse">관광지 담으러 가기<i class="bi bi-arrow-right"></i></button>
     </div>
+    <p v-if="state.items.length > 1" class="plan-departure">
+      <span><i class="bi bi-flag-fill" aria-hidden="true"></i>출발지</span>
+      <strong aria-live="polite">{{ state.items[0].title }}</strong>
+      <small>{{ editing ? '방문 순서에서 원하는 장소의 ‘여기서 출발’을 눌러 보세요.' : '수정하기에서 출발지를 바꿀 수 있어요.' }}</small>
+    </p>
     <p v-if="!routable" class="text-secondary">위치 정보가 없는 장소는 지도에 표시되지 않아요. 모든 장소에 좌표가 있어야 최단 경로를 계산할 수 있어요.</p>
     <div v-if="state.items.length >= 2 && routable" class="plan-summary">
       <div class="plan-stat"><span>지금 순서로 가면</span><strong>{{ formatKm(currentDistance) }}</strong></div>
@@ -139,10 +154,17 @@ function drop(event, index) {
     <div v-if="state.items.length" class="row g-4">
       <div class="col-lg-5"><div class="list-card plan-card">
         <div class="list-card-head"><strong>방문 순서 <small v-if="editing" class="plan-hint">끌어서 순서 변경</small></strong><span>{{ state.items.length }}곳<button v-if="editing" type="button" class="plan-clear" :disabled="busy" @click="plan.clear">비우기</button></span></div>
-        <ol class="plan-list">
-          <li v-for="(item, index) in state.items" :key="item.no" class="plan-item" :draggable="editing && !busy" :class="{ dragging: dragging === index, 'drop-before': dropIndex === index && !dropAfter, 'drop-after': dropIndex === index && dropAfter }" @dragstart="dragStart($event, index)" @dragover="dragOver($event, index)" @drop="drop($event, index)" @dragend="endDrag">
+        <ol ref="visitList" class="plan-list">
+          <li v-for="(item, index) in state.items" :key="item.no" class="plan-item" :tabindex="index === 0 ? -1 : undefined" :draggable="editing && !busy" :class="{ dragging: dragging === index, 'drop-before': dropIndex === index && !dropAfter, 'drop-after': dropIndex === index && dropAfter }" @dragstart="dragStart($event, index)" @dragover="dragOver($event, index)" @drop="drop($event, index)" @dragend="endDrag">
             <i v-if="editing" class="bi bi-grip-vertical plan-grip" aria-hidden="true"></i><span class="plan-no" :class="{ start: index === 0 }">{{ index ? index + 1 : '출발' }}</span>
-            <span class="place-info"><strong>{{ item.title }}</strong><span class="place-addr">{{ leg(item, index) }}</span></span>
+            <span class="place-info">
+              <strong>{{ item.title }}</strong>
+              <span class="place-addr">{{ leg(item, index) }}</span>
+              <button v-if="editing && index > 0" type="button" class="plan-start-here" :disabled="busy"
+                :aria-label="item.title + '에서 출발'" @click="setDeparture(index)">
+                <i class="bi bi-flag" aria-hidden="true"></i>여기서 출발
+              </button>
+            </span>
             <span v-if="editing" class="plan-actions"><button type="button" :disabled="busy || !index" :aria-label="item.title + ' 앞으로'" @click="plan.move(index, index - 1)"><i class="bi bi-chevron-up"></i></button><button type="button" :disabled="busy || index === state.items.length - 1" :aria-label="item.title + ' 뒤로'" @click="plan.move(index, index + 2)"><i class="bi bi-chevron-down"></i></button><button type="button" :disabled="busy" :aria-label="item.title + ' 계획에서 빼기'" @click="plan.remove(item.no)"><i class="bi bi-x-lg"></i></button></span>
           </li>
         </ol>

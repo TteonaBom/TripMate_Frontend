@@ -27,7 +27,10 @@ beforeEach(() => {
     }
     const plan = plans.find(p => url === '/api/plans/' + p.planId || url === '/api/plans/' + p.planId + '/places')
     if (!plan) return jsonResponse({ message: '없는 계획' }, 404)
-    if (options.method === 'PUT') Object.assign(plan, data)
+    if (options.method === 'PUT') {
+      if (data.attractionNos) plan.places = data.attractionNos.map(no => plan.places.find(p => p.attractionNo === no))
+      Object.assign(plan, data)
+    }
     if (url.endsWith('/places')) {
       if (plan.places.some(p => p.attractionNo === data.attractionNo)) return jsonResponse({ message: '이미 담은 관광지입니다.' }, 409)
       plan.places.push({ ...place, attractionNo: data.attractionNo })
@@ -170,4 +173,46 @@ it('날짜가 없던 계획도 조회하고 수정할 때 기간을 채울 수 �
   await router.push('/plans.html')
   await settle()
   expect(document.querySelector('.plan-choice').textContent).toContain('예전 여행')
+})
+
+it('선택한 출발지 기준으로 경로를 다시 계산하고 최단 순서 적용 후에도 출발지를 저장한다', async () => {
+  const stops = [35.03, 35, 35.1, 35.06].map((latitude, i) => ({
+    attractionNo: i + 1, title: '장소' + (i + 1), latitude, longitude: 129,
+  }))
+  plans.push({ planId: 12, title: '바다 여행', startDate: '2027-03-01', endDate: '2027-03-03', places: stops })
+  const order = () => [...document.querySelectorAll('.plan-item strong')].map(el => el.textContent)
+  const shortest = () => document.querySelectorAll('.plan-stat strong')[1].textContent
+  await setup('/plans.html?planId=12')
+  expect(document.querySelector('.plan-start-here')).toBeNull()
+  expect(shortest()).toBe('14km')
+  await click('수정하기')
+  expect(document.querySelectorAll('.plan-start-here')).toHaveLength(3)
+  await click('여기서 출발', document.querySelectorAll('.plan-item')[2])
+  expect(order()).toEqual(['장소3', '장소1', '장소2', '장소4'])
+  expect(document.querySelector('.plan-departure strong').textContent).toBe('장소3')
+  expect(shortest()).toBe('11km')
+  await click('최단 순서로 바꾸기')
+  expect(order()).toEqual(['장소3', '장소4', '장소1', '장소2'])
+  await click('변경사항 저장')
+  expect(plans[0].attractionNos).toEqual([3, 4, 1, 2])
+  await click('여행계획 목록')
+  document.querySelector('.plan-choice').click(); await settle()
+  expect(order()).toEqual(['장소3', '장소4', '장소1', '장소2'])
+})
+
+it('두 장소의 거리가 같아도 출발지를 바꿀 수 있고 취소하면 원래대로 돌아간다', async () => {
+  const stops = [{ ...place, attractionNo: 21 }, { ...place, title: '광안리', latitude: 35.1, attractionNo: 22 }]
+  plans.push({ planId: 13, title: '부산', startDate: '2027-03-01', endDate: '2027-03-03', places: stops })
+  await setup('/plans.html?planId=13')
+  await click('수정하기')
+  await click('여기서 출발')
+  expect(document.querySelector('.plan-departure strong').textContent).toBe('광안리')
+  expect(document.querySelector('.plan-optimize')).toBeNull()
+  await click('취소')
+  expect(document.querySelector('.plan-departure strong').textContent).toBe('해운대')
+  expect(fetch.mock.calls.some(([, options]) => options.method === 'PUT')).toBe(false)
+  await click('수정하기')
+  document.querySelector('[aria-label="해운대 계획에서 빼기"]').click(); await settle()
+  expect(document.querySelector('.plan-item strong').textContent).toBe('광안리')
+  expect(document.querySelector('.plan-start-here, .plan-departure')).toBeNull()
 })
