@@ -22,6 +22,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
       <div id="nav" class="collapse navbar-collapse" :class="{ show: expanded }">
         <ul class="navbar-nav ms-auto align-items-md-center">
           <li class="nav-item"><RouterLink class="nav-link" :class="{ active: page === 'attractions' }" to="/attractions.html">지역별 관광지</RouterLink></li>
+          <li class="nav-item"><RouterLink class="nav-link" :class="{ active: page === 'recommend' }" to="/recommend.html">추천 여행지</RouterLink></li>
           <li class="nav-item"><RouterLink class="nav-link" :class="{ active: page === 'plans' }" to="/plans.html">여행계획</RouterLink></li>
           <li class="nav-item"><RouterLink class="nav-link" :class="{ active: page === 'board' }" to="/board.html">여행정보 공유</RouterLink></li>
           <template v-if="!user">

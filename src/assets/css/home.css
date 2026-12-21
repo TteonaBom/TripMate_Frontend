@@ -37,22 +37,7 @@
 .menu-grid a:hover, .menu-grid a:focus-visible { background: var(--trip); color: #fff; }
 
 /* 추천 여행지 캐러셀: 가운데 카드 + 양옆 미리보기 */
-.reco { --w: 56cqw; position: relative; overflow: hidden; container-type: inline-size; }
-.reco-track { display: flex; }
 /* --x: 가운데 카드 기준 상대 위치(칸 수), JS가 슬라이드마다 지정 */
-.reco-slide { --x: 0; flex: 0 0 var(--w); padding: 0 .75rem; color: inherit; text-decoration: none; opacity: .45; transform: translateX(calc((100cqw - var(--w)) / 2 + var(--x) * var(--w))) scale(.92); transition: opacity .6s, transform .6s cubic-bezier(.22, .61, .36, 1); }
-.reco-slide.jump { transition: none; }
-.reco-slide.active { opacity: 1; transform: translateX(calc((100cqw - var(--w)) / 2 + var(--x) * var(--w))); }
-.reco-slide img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
-.reco-text { padding: 1.25rem 1rem 0; text-align: center; }
-.reco-text h3 { margin-bottom: .35rem; font-size: 1.05rem; font-weight: 700; }
-.reco-text p { margin: 0; color: #888; font-size: .88rem; }
-.reco-nav { position: absolute; top: calc(var(--w) * 9 / 32); z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -22px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .9); color: var(--ink); font-size: 1.2rem; box-shadow: 0 2px 10px rgba(0, 0, 0, .15); }
-.reco-nav.prev { left: calc((100cqw - var(--w)) / 2 - 22px); }
-.reco-nav.next { right: calc((100cqw - var(--w)) / 2 - 22px); }
-.reco-dots { display: flex; justify-content: center; gap: .5rem; margin-top: 2rem; }
-.reco-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; background: #d5d8e0; transition: width .3s, background .3s; }
-.reco-dots button.active { width: 24px; background: var(--trip); }
 
 /* 여행 이야기 남기기 */
 .contact-section { background: linear-gradient(160deg, #6f82ec, #5468dc); color: #fff; }
@@ -68,10 +53,7 @@
 
 @media (max-width: 767px) {
   .menu-grid { grid-template-columns: repeat(2, 1fr); max-width: 360px; }
-  .reco { --w: 84cqw; }
-  .reco-slide { padding: 0 .4rem; }
-  .reco-nav { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero .carousel-item, .reco-track, .reco-slide, .feature-card { transition: none; }
+  .hero .carousel-item, .feature-card { transition: none; }
 }

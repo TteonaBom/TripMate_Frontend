@@ -1,11 +1,9 @@
 <script setup>
 import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import { useAuth } from '../stores/auth'
 import { usePosts } from '../stores/posts'
 import { assetUrl } from '../utils/storage'
 
-const router = useRouter()
 const { user, openAuth } = useAuth()
 const { posts, createPost } = usePosts()
 const draft = reactive({ title: '', place: '', content: '' })
@@ -13,38 +11,8 @@ const message = ref('')
 const posted = ref(false)
 const paused = ref(false)
 const heroIndex = ref(0)
-const current = ref(0)
-const jumps = ref([])
 const heroSlides = [{ image: 'hero-jeju.webp', label: '제주' }, { image: 'hero-seoul.webp', label: '서울' }, { image: 'hero-busan.webp', label: '부산' }]
-const recommendations = [
-  { image: 'jeju', area: 39, title: '제주 · 성산일출봉', alt: '제주 성산 일출봉에서 내려다본 성산리', description: '푸른 바다와 오름이 만나는 유네스코 세계자연유산' },
-  { image: 'busan', area: 6, title: '부산 · 감천문화마을', alt: '부산 감천문화마을의 알록달록한 집들', description: '산비탈을 따라 이어지는 알록달록한 골목 여행' },
-  { image: 'gyeongju', area: 35, title: '경주 · 불국사', alt: '경주 불국사 입구 계단과 꽃밭', description: '천년 신라의 숨결이 살아 있는 고즈넉한 산사' },
-  { image: 'jeonju', area: 37, title: '전주 · 한옥마을', alt: '전주 한옥마을의 기와지붕', description: '기와지붕 사이로 걷는 한옥 골목과 맛있는 먹거리' },
-  { image: 'seorak', area: 32, title: '강원 · 설악산', alt: '단풍이 든 설악산 국립공원의 암봉', description: '기암괴석과 단풍이 어우러진 사계절 명산' },
-  { image: 'haeundae', area: 6, title: '부산 · 해운대', alt: '부산 해운대 해수욕장의 야경', description: '반짝이는 마천루와 파도가 함께하는 밤바다' },
-]
-let touchX = null
 let heroTimer
-let recoTimer
-const offset = (index, active = current.value) => ((index - active + 8) % 6) - 2
-function showSlide(index) {
-  const next = (index + recommendations.length) % recommendations.length
-  jumps.value = recommendations.map((_, i) => Math.abs(offset(i, next) - offset(i)) > 1)
-  current.value = next
-}
-function selectSlide(event, index) {
-  if (current.value !== index) { event.preventDefault(); showSlide(index); return }
-  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return
-  event.preventDefault()
-  router.push({ name: 'attractions', query: { area: recommendations[index].area } })
-}
-function onSwipe(event) {
-  if (touchX === null) return
-  const delta = event.changedTouches[0].clientX - touchX
-  touchX = null
-  if (Math.abs(delta) > 40) showSlide(current.value + (delta < 0 ? 1 : -1))
-}
 function submitPost() {
   posted.value = false
   if (!user.value) { message.value = '로그인이 필요합니다.'; openAuth('login'); return }
@@ -59,9 +27,8 @@ watch(user, () => { if (message.value === '로그인이 필요합니다.') messa
 onMounted(() => {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   heroTimer = setInterval(() => { if (!paused.value && !document.hidden) heroIndex.value = (heroIndex.value + 1) % 3 }, 2000)
-  recoTimer = setInterval(() => { if (!paused.value && !document.hidden) showSlide(current.value + 1) }, 4500)
 })
-onBeforeUnmount(() => { clearInterval(heroTimer); clearInterval(recoTimer) })
+onBeforeUnmount(() => clearInterval(heroTimer))
 </script>
 
 <template>
@@ -98,20 +65,6 @@ onBeforeUnmount(() => { clearInterval(heroTimer); clearInterval(recoTimer) })
         <RouterLink to="/attractions.html?type=39"><i class="bi bi-cup-hot"></i><span>음식점</span></RouterLink>
       </div>
     </div>
-  </section>
-
-  <section class="section">
-    <div class="container"><div class="section-head"><h2 class="section-title">떠나봄 추천 여행지</h2><p>이번 주말, 이런 곳은 어떠세요?</p></div></div>
-    <div class="reco" @mouseenter="paused = true" @mouseleave="paused = false">
-      <div class="reco-track" @touchstart.passive="touchX = $event.touches[0].clientX" @touchend="onSwipe">
-        <a v-for="(slide, index) in recommendations" :key="slide.image" class="reco-slide" :class="{ active: current === index, jump: jumps[index] }" :href="router.resolve({ name: 'attractions', query: { area: slide.area } }).href" :style="{ '--x': offset(index) - index }" :tabindex="current === index ? 0 : -1" @click="selectSlide($event, index)">
-          <img :src="assetUrl('img/' + slide.image + '.webp')" :alt="slide.alt" loading="lazy"><div class="reco-text"><h3>{{ slide.title }}</h3><p>{{ slide.description }}</p></div>
-        </a>
-      </div>
-      <button class="reco-nav prev" aria-label="이전 여행지" @click="showSlide(current - 1)"><i class="bi bi-chevron-left"></i></button>
-      <button class="reco-nav next" aria-label="다음 여행지" @click="showSlide(current + 1)"><i class="bi bi-chevron-right"></i></button>
-    </div>
-    <div class="reco-dots"><button v-for="(slide, index) in recommendations" :key="slide.image" type="button" :class="{ active: current === index }" :aria-label="(index + 1) + '번째 여행지'" :aria-pressed="current === index" @click="showSlide(index)"></button></div>
   </section>
 
   <section class="section contact-section">
