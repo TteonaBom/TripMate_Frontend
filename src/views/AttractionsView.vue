@@ -5,8 +5,9 @@ import AttractionMap from '../components/attractions/AttractionMap.vue'
 import AttractionChart from '../components/attractions/AttractionChart.vue'
 import AttractionDetail from '../components/attractions/AttractionDetail.vue'
 import TripPlanner from '../components/attractions/TripPlanner.vue'
+import SearchAutocomplete from '../components/SearchAutocomplete.vue'
 import { useTripPlan } from '../composables/useTripPlan'
-import { attractionApi } from '../services/attractions'
+import { attractionApi, suggestAttractions } from '../services/attractions'
 import { TYPES, ICONS, formatKm, hasCoordinates, toPlace, toPoint } from '../data/attractions'
 import { nearestFirst } from '../utils/algorithms'
 import { assetUrl } from '../utils/storage'
@@ -138,6 +139,8 @@ function focus(no, fromMap = false) {
   else mapView.value?.focus(no)
 }
 async function showMap(no) { detail.value = null; await nextTick(); mapView.value?.scrollIntoView(); focus(no) }
+// 자동완성: 지금 고른 시·도, 시·군·구, 테마 안에서만 추천한다.
+const suggestKeyword = (keyword, signal) => suggestAttractions({ keyword, sido: filters.area, gugun: filters.sigungu, type: filters.type }, signal)
 function clearKeyword() { filters.keyword = ''; keywordInput.value?.focus(); search() }
 watch(() => route.query, synchronize, { immediate: true })
 onMounted(initializeAreas)
@@ -150,7 +153,7 @@ onBeforeUnmount(() => { disposed = true; revision++ })
     <div class="row g-3">
       <div class="col-md-6 col-lg-3"><label class="filter-label" for="sido"><i class="bi bi-geo-alt"></i>시·도</label><select id="sido" v-model="filters.area" class="form-select" @change="search(true)"><option value="">시도 전체</option><option v-for="area in sidos" :key="area.sidoCode" :value="String(area.sidoCode)">{{ area.sidoName }}</option></select></div>
       <div class="col-md-6 col-lg-3"><label class="filter-label" for="sigungu"><i class="bi bi-pin-map"></i>시·군·구</label><select id="sigungu" v-model="filters.sigungu" class="form-select" :disabled="!filters.area || loadingDistricts" @change="search()"><option value="">{{ loadingDistricts ? '불러오는 중…' : '시군구 전체' }}</option><option v-for="district in guguns" :key="district.gugunCode" :value="String(district.gugunCode)">{{ district.gugunName }}</option></select></div>
-      <div class="col-lg-6"><label class="filter-label" for="keyword"><i class="bi bi-search"></i>키워드 검색</label><form class="keyword-box" role="search" @submit.prevent="search()"><input id="keyword" ref="keywordInput" v-model="filters.keyword" class="form-control" placeholder="예: 성산일출봉, 해수욕장, 한옥" maxlength="30" autocomplete="off"><button v-if="filters.keyword" type="button" class="keyword-clear" aria-label="검색어 지우기" @click="clearKeyword"><i class="bi bi-x-circle-fill"></i></button><button class="btn btn-primary">검색</button></form></div>
+      <div class="col-lg-6"><label class="filter-label" for="keyword"><i class="bi bi-search"></i>키워드 검색</label><form class="keyword-box" role="search" @submit.prevent="search()"><SearchAutocomplete id="keyword" ref="keywordInput" v-model="filters.keyword" :fetch-suggestions="suggestKeyword" placeholder="예: 성산일출봉, 해수욕장, 한옥" maxlength="30" @select="search()" /><button v-if="filters.keyword" type="button" class="keyword-clear" aria-label="검색어 지우기" @click="clearKeyword"><i class="bi bi-x-circle-fill"></i></button><button class="btn btn-primary">검색</button></form></div>
       <div class="col-12"><span id="ctypeLabel" class="filter-label"><i class="bi bi-grid"></i>여행 테마</span><div class="type-chips" role="group" aria-labelledby="ctypeLabel"><button v-for="[id, name] in [['', '전체'], ...Object.entries(TYPES)]" :key="id" type="button" class="type-chip" :class="{ active: filters.type === id }" :aria-pressed="filters.type === id" @click="filters.type = id; search()"><i :class="'bi bi-' + ICONS[id]"></i>{{ name }}</button></div></div>
       <p v-if="filterError" class="text-danger mb-0" role="alert">{{ filterError }} <button type="button" class="btn btn-link p-0" @click="initializeAreas(); synchronize()">다시 시도</button></p>
     </div>

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import AppModal from '../components/AppModal.vue'
+import SearchAutocomplete from '../components/SearchAutocomplete.vue'
 import { useAuth } from '../stores/auth'
 import { usePosts } from '../stores/posts'
 import { mergeSort } from '../utils/algorithms'
@@ -36,6 +37,16 @@ const summary = computed(() => searchTerm.word ? "'" + searchTerm.word + "' 검�
 watch(pageCount, count => { page.value = Math.min(page.value, count) })
 watch(sort, () => { page.value = 1 })
 watch(user, member => { if (!member) editing.value = false })
+// 자동완성: 브라우저에 저장된 글에서 지금 검색 기준(제목/작성자)으로 찾는다. 서버를 부르지 않는다.
+const SUGGEST_LIMIT = 8
+async function suggestPosts(word) {
+  const key = searchKey.value
+  const seen = new Set()
+  const values = posts.value.map(post => String(post[key] ?? '')).filter(value => value.includes(word) && !seen.has(value) && seen.add(value))
+  // 검색어로 시작하는 값을 먼저, 그다음 짧은 값 순
+  values.sort((a, b) => Number(!a.startsWith(word)) - Number(!b.startsWith(word)) || a.length - b.length || a.localeCompare(b, 'ko'))
+  return values.slice(0, SUGGEST_LIMIT).map(value => ({ key: value, label: value }))
+}
 function search() { Object.assign(searchTerm, { key: searchKey.value, word: searchWord.value.trim() }); page.value = 1 }
 function changePage(value) { page.value = value; boardBar.value?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
 function write() {
@@ -75,7 +86,7 @@ function removePost() {
     <section class="toolbar-card" aria-label="게시글 검색">
       <form class="board-search" role="search" @submit.prevent="search">
         <select v-model="searchKey" class="form-select" aria-label="검색 기준"><option value="title">제목</option><option value="author">작성자</option></select>
-        <div class="search-input"><i class="bi bi-search"></i><input v-model="searchWord" class="form-control" placeholder="검색어를 입력하세요" aria-label="검색어"></div>
+        <div class="search-input"><i class="bi bi-search"></i><SearchAutocomplete v-model="searchWord" :fetch-suggestions="suggestPosts" :delay="80" placeholder="검색어를 입력하세요" aria-label="검색어" @select="search" /></div>
         <button class="btn btn-dark">검색</button>
       </form>
       <button class="btn btn-primary btn-write" @click="write"><i class="bi bi-pencil-square"></i>글쓰기</button>
