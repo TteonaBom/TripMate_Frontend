@@ -35,6 +35,9 @@ it.each(['/', '/tteonabom/'])('%s 배포 경로에서 API와 로그인 쿠키 �
     const entry = await fetch(origin + base + 'attractions.html')
     expect(entry.status).toBe(200)
     expect(await entry.text()).toContain('id="app"')
+    const plans = await fetch(origin + base + 'plans.html?planId=7')
+    expect(plans.status).toBe(200)
+    expect(await plans.text()).toContain('떠나봄 | 여행계획')
   } finally {
     await vite?.close()
     if (backend.listening) await new Promise(resolve => backend.close(resolve))

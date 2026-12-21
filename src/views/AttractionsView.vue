@@ -4,9 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import AttractionMap from '../components/attractions/AttractionMap.vue'
 import AttractionChart from '../components/attractions/AttractionChart.vue'
 import AttractionDetail from '../components/attractions/AttractionDetail.vue'
-import TripPlanner from '../components/attractions/TripPlanner.vue'
+import PlanPicker from '../components/plans/PlanPicker.vue'
 import SearchAutocomplete from '../components/SearchAutocomplete.vue'
-import { useTripPlan } from '../composables/useTripPlan'
 import { attractionApi, suggestAttractions } from '../services/attractions'
 import { TYPES, ICONS, formatKm, hasCoordinates, toPlace, toPoint } from '../data/attractions'
 import { nearestFirst } from '../utils/algorithms'
@@ -14,7 +13,12 @@ import { assetUrl } from '../utils/storage'
 
 const route = useRoute()
 const router = useRouter()
-const plan = useTripPlan()
+const pendingPlace = ref(null)
+const preferredPlan = ref(Number(route.query.planId))
+function choosePlan(place) {
+  detail.value = null
+  pendingPlace.value = place
+}
 const filters = reactive({ area: '', sigungu: '', type: '', keyword: '' })
 const sidos = ref([])
 const guguns = ref([])
@@ -106,7 +110,7 @@ async function synchronize() {
 }
 async function search(resetDistrict = false) {
   if (resetDistrict) filters.sigungu = ''
-  const query = Object.fromEntries(Object.entries({ area: filters.area, sigungu: filters.sigungu, type: filters.type, q: filters.keyword.trim() }).filter(([, value]) => value))
+  const query = Object.fromEntries(Object.entries({ area: filters.area, sigungu: filters.sigungu, type: filters.type, q: filters.keyword.trim(), planId: route.query.planId }).filter(([, value]) => value))
   const target = router.resolve({ name: 'attractions', query }).fullPath
   if (route.fullPath === target) await synchronize()
   else await router.replace({ name: 'attractions', query })
@@ -161,7 +165,7 @@ onBeforeUnmount(() => { disposed = true; revision++ })
   <section class="section pt-5"><div class="container">
     <div class="section-head"><h2 class="section-title">지도에서 보는 관광지</h2><p>{{ summary }}</p></div>
     <div class="row g-4">
-      <div class="col-lg-8"><AttractionMap ref="mapView" :places="places" :selected-no="selectedNo" :planned-nos="plan.plannedNos.value" :origin="origin" @focus="focus($event, true)" @detail="detail = $event" @toggle-plan="plan.toggle" /></div>
+      <div class="col-lg-8"><AttractionMap ref="mapView" :places="places" :selected-no="selectedNo" :origin="origin" @focus="focus($event, true)" @detail="detail = $event" @add-to-plan="choosePlan" /></div>
       <div class="col-lg-4"><div class="list-card">
         <div class="list-card-head"><strong>관광지 목록</strong><span v-if="!loading && total">총 {{ total.toLocaleString() }}건 중 {{ places.length }}건</span></div>
         <div class="list-sort"><div class="sort-toggle" role="group" aria-label="목록 정렬"><button type="button" :class="{ active: sortMode === 'default' }" :aria-pressed="sortMode === 'default'" @click="setSort('default')">기본순</button><button type="button" :class="{ active: sortMode === 'near' }" :aria-pressed="sortMode === 'near'" @click="setSort('near')"><i class="bi bi-crosshair"></i>가까운 순</button></div><span>{{ sortNote }}</span></div>
@@ -169,14 +173,17 @@ onBeforeUnmount(() => { disposed = true; revision++ })
           <div v-if="!places.length" class="list-empty" :class="{ error }" role="status"><i :class="'bi bi-' + emptyIcon"></i>{{ emptyMessage }}<button v-if="error" class="btn btn-light" @click="synchronize">다시 시도</button></div>
           <div v-for="{ place, distance } in rows" :key="place.no" class="place-item" :class="{ active: selectedNo === place.no }" :data-no="place.no">
             <button type="button" class="place-main" @click="focus(place.no)"><span class="place-thumb"><img v-if="place.firstimage" :src="place.firstimage" alt="" loading="lazy" @error="$event.target.hidden = true"><i :class="'bi bi-' + (ICONS[place.contenttypeid] || 'image')"></i></span><span class="place-info"><strong>{{ place.title }}</strong><span class="place-badge">{{ TYPES[place.contenttypeid] || '기타' }}</span><span v-if="distance !== undefined" class="place-distance"><i class="bi bi-geo"></i>{{ formatKm(distance) }}</span><span class="place-addr">{{ place.addr1 || '주소 정보 없음' }}</span></span></button>
-            <button type="button" class="place-more" :aria-label="place.title + ' 상세 정보'" @click="detail = place"><i class="bi bi-chevron-right"></i></button>
+            <div class="place-buttons">
+              <button type="button" class="place-save" :aria-label="place.title + ' 여행계획에 담기'" @click="choosePlan(place)"><i class="bi bi-bookmark-plus"></i>담기</button>
+              <button type="button" class="place-more" :aria-label="place.title + ' 상세 정보'" @click="detail = place">상세<i class="bi bi-chevron-right"></i></button>
+            </div>
           </div>
           <button v-if="places.length && places.length < total" type="button" class="load-more" :disabled="loadingMore" @click="loadMore">{{ loadingMore ? '불러오는 중…' : moreError ? '다시 시도' : '더 보기' }} <span>{{ moreError || places.length + ' / ' + total.toLocaleString() }}</span></button>
         </div>
       </div></div>
     </div>
   </div></section>
-  <TripPlanner :plan="plan" />
   <AttractionChart :stats="stats" :type="filters.type" :message="statsMessage" />
-  <AttractionDetail :place="detail" :added="Boolean(detail && plan.isInPlan(detail.no))" @close="detail = null" @show-map="showMap" @toggle-plan="plan.toggle" />
+  <AttractionDetail :place="detail" @close="detail = null" @show-map="showMap" @add-to-plan="choosePlan" />
+  <PlanPicker v-if="pendingPlace" :place="pendingPlace" :preferred-id="preferredPlan" @saved="preferredPlan = $event" @close="pendingPlace = null" />
 </template>

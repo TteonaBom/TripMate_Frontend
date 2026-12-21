@@ -4,8 +4,8 @@ import AppModal from '../AppModal.vue'
 import { attractionApi } from '../../services/attractions'
 import { hasCoordinates, INFO_FIELDS, toPoint, toText, TYPES } from '../../data/attractions'
 
-const props = defineProps({ place: Object, added: Boolean })
-const emit = defineEmits(['close', 'show-map', 'toggle-plan'])
+const props = defineProps({ place: Object })
+const emit = defineEmits(['close', 'show-map', 'add-to-plan'])
 const info = ref(null)
 const image = ref('')
 const error = ref('')
@@ -47,7 +47,7 @@ onBeforeUnmount(() => { token++ })
           <a v-if="located" class="btn btn-primary" :href="'https://map.kakao.com/link/to/' + encodeURIComponent(place.title) + ',' + place.mapy + ',' + place.mapx" target="_blank" rel="noopener"><i class="bi bi-sign-turn-right"></i>길찾기</a>
           <a v-if="homepage" class="btn btn-light" :href="homepage" target="_blank" rel="noopener"><i class="bi bi-globe2"></i>홈페이지</a>
           <button v-if="located" type="button" class="btn btn-light" @click="emit('show-map', place.no)"><i class="bi bi-map"></i>지도에서 보기</button>
-          <button type="button" class="btn btn-light" :class="{ added }" @click="emit('toggle-plan', place)"><i :class="added ? 'bi bi-bookmark-check-fill' : 'bi bi-bookmark-plus'"></i>{{ added ? '계획에서 빼기' : '여행 계획에 담기' }}</button>
+          <button type="button" class="btn btn-light" @click="emit('add-to-plan', place)"><i class="bi bi-bookmark-plus"></i>여행계획에 담기</button>
         </div>
         <h3 class="detail-sub">소개</h3><p class="detail-overview" :role="error ? 'alert' : 'status'">{{ error || (info ? toText(info.overview) || '등록된 소개 정보가 없습니다.' : '불러오는 중…') }}</p>
         <template v-if="Object.keys(rows).length"><h3 class="detail-sub">이용 안내</h3><dl class="detail-info"><template v-for="(value, label) in rows" :key="label"><dt>{{ label }}</dt><dd>{{ value }}</dd></template></dl></template>
