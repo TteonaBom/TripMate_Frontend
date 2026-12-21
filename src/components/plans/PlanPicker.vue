@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import AppModal from '../AppModal.vue'
+import PlanList from './PlanList.vue'
 import PlanFields from './PlanFields.vue'
 import { useAuth } from '../../stores/auth'
 import { PLAN_LIMIT, appendPlace, createPlan, emptyFields, listPlans, planPayload } from '../../services/plans'
@@ -39,7 +40,7 @@ async function loadPlans() {
     plans.value = result
     const available = result.filter(p => p.placeCount < PLAN_LIMIT)
     selected.value = available.find(p => p.planId === props.preferredId)?.planId ?? available[0]?.planId
-    creating.value = !result.length
+    creating.value = false
   } catch (failure) {
     if (token !== revision) return
     unavailable.value = true
@@ -114,12 +115,9 @@ function changeMode(create) {
             <PlanFields :fields="fields" />
           </template>
           <template v-else>
-            <legend>어떤 여행계획에 담을까요?</legend>
-            <label v-for="plan in plans" :key="plan.planId" class="plan-choice">
-              <input v-model="selected" class="form-check-input" type="radio" name="plan" :value="plan.planId" :disabled="plan.placeCount >= PLAN_LIMIT" @change="error = ''">
-              <span><strong>{{ plan.title }}</strong><small>{{ [plan.startDate, plan.endDate].filter(Boolean).join(' ~ ') || '날짜 미정' }}</small></span>
-              <small>{{ plan.placeCount }}/{{ PLAN_LIMIT }}곳{{ plan.placeCount >= PLAN_LIMIT ? ' · 가득 참' : '' }}</small>
-            </label>
+            <legend v-if="plans.length">어떤 여행계획에 담을까요?</legend>
+            <PlanList v-if="plans.length" :plans="plans" picking :selected="selected" @select="selected = $event; error = ''" />
+            <p v-else class="mb-1 text-secondary">아직 여행계획이 없어요. 새 계획에 이 관광지를 담아 보세요.</p>
             <button type="button" class="btn btn-link" @click="changeMode(true)"><i class="bi bi-plus-lg me-1"></i>새 여행계획 만들기</button>
           </template>
         </fieldset>
@@ -129,7 +127,7 @@ function changeMode(create) {
         <button v-if="unavailable" type="button" class="btn btn-primary" @click="loadPlans">목록 다시 불러오기</button>
         <template v-else>
           <button type="button" class="btn btn-light" :disabled="busy" @click="creating && plans.length ? changeMode(false) : emit('close')">{{ creating && plans.length ? '목록으로' : '취소' }}</button>
-          <button type="submit" class="btn btn-primary" :disabled="busy || (!creating && !canAdd)">{{ busy ? '담는 중…' : creating ? '만들고 담기' : '이 계획에 담기' }}</button>
+          <button v-if="creating || plans.length" type="submit" class="btn btn-primary" :disabled="busy || (creating ? !fields.startDate || !fields.endDate : !canAdd)">{{ busy ? '담는 중…' : creating ? '만들고 담기' : '이 계획에 담기' }}</button>
         </template>
       </div>
     </form>

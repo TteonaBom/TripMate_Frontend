@@ -5,15 +5,15 @@ defineProps({ fields: { type: Object, required: true } })
 <template>
   <div class="plan-form-top">
     <div class="plan-title">
-      <label class="filter-label" for="planTitle"><i class="bi bi-pencil"></i>여행 이름</label>
+      <label class="filter-label" for="planTitle"><i class="bi bi-pencil"></i>여행 이름 (필수)</label>
       <input id="planTitle" v-model="fields.title" class="form-control" maxlength="50" required placeholder="예) 부산 2박 3일">
     </div>
     <div class="plan-dates">
-      <label class="filter-label" for="planStart"><i class="bi bi-calendar-event"></i>여행 기간</label>
+      <label class="filter-label" for="planStart"><i class="bi bi-calendar-event"></i>여행 기간 (필수)</label>
       <div class="plan-date-row">
-        <input id="planStart" v-model="fields.startDate" type="date" class="form-control" aria-label="여행 시작일">
+        <input id="planStart" v-model="fields.startDate" type="date" class="form-control" aria-label="여행 시작일" required>
         <span>~</span>
-        <input v-model="fields.endDate" type="date" class="form-control" :min="fields.startDate" aria-label="여행 종료일">
+        <input id="planEnd" v-model="fields.endDate" type="date" class="form-control" :min="fields.startDate" aria-label="여행 종료일" required>
       </div>
     </div>
     <div class="plan-budget">
