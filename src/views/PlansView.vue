@@ -1,6 +1,8 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
+import PlanInbox from '../components/plans/PlanInbox.vue'
+import PlanPeople from '../components/plans/PlanPeople.vue'
 import PlanFields from '../components/plans/PlanFields.vue'
 import PlanList from '../components/plans/PlanList.vue'
 import { planPeriod } from '../services/plans'
@@ -96,6 +98,8 @@ function drop(event, index) {
     </div>
   </header>
   <section class="section plan-section"><div class="container">
+    <PlanInbox v-if="!state.planId && !editing && !route.query.planId" @changed="plan.loadList" />
+    <PlanPeople v-if="live.active" :key="state.membershipId" :state="state" :live="live" :editing="editing" @left="plan.leavePlan" />
     <div v-if="live.active && live.warning" role="alert" class="alert alert-warning">
       {{ live.warning }}
       <button v-if="live.ready && liveDirty" class="btn btn-sm btn-light" @click="live.retry">다시 저장</button>
