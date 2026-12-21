@@ -8,5 +8,6 @@ import './assets/css/home.css'
 import './assets/css/board.css'
 import './assets/css/attractions.css'
 import './assets/css/ai-chat.css'
+import './assets/css/youtube.css'
 
 createApp(App).use(router).mount('#app')

@@ -23,6 +23,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
         <ul class="navbar-nav ms-auto align-items-md-center">
           <li class="nav-item"><RouterLink class="nav-link" :class="{ active: page === 'attractions' }" to="/attractions.html">지역별 관광지</RouterLink></li>
           <li class="nav-item"><RouterLink class="nav-link" :class="{ active: page === 'board' }" to="/board.html">여행정보 공유</RouterLink></li>
+          <li class="nav-item"><RouterLink class="nav-link" :class="{ active: page === 'youtube' }" to="/youtube.html">유튜브 코스</RouterLink></li>
           <template v-if="!user">
             <li class="nav-item"><button type="button" class="nav-link btn" @click="openAuth('signup')">회원가입</button></li>
             <li class="nav-item"><button type="button" class="nav-link btn" @click="openAuth('login')">로그인</button></li>
