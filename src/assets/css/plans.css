@@ -117,3 +117,34 @@
   .plan-picker .modal-body, .plan-picker .modal-footer { padding-inline: 1rem; }
   .plan-picker .modal-footer .btn { padding-inline: .85rem; font-size: .88rem; }
 }
+
+/* 기획서 4-4 AI 추천 다음 장소 */
+.plan-ai { margin-top: 1.75rem; padding: 1.5rem 1.75rem; border: 1px solid #e3e7fb; border-radius: .9rem; background: #fbfcff; }
+.plan-ai-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-bottom: .9rem; }
+.plan-ai-head h2 { margin: 0; font-size: 1.12rem; font-weight: 800; }
+.plan-ai-head h2 i { margin-right: .45rem; color: var(--trip); }
+.plan-ai-again { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .8rem; border: 1px solid #d9defc; border-radius: 1rem; background: #fff; color: var(--trip-dark); font-size: .8rem; font-weight: 700; }
+.plan-ai-again:enabled:is(:hover, :focus-visible) { background: var(--trip); border-color: var(--trip); color: #fff; }
+.plan-ai-guest { display: flex; align-items: center; gap: 1rem; }
+.plan-ai-guest p { margin: 0; color: #606779; }
+.plan-ai-guest .btn { padding: .4rem 1rem; border-radius: 2rem; color: var(--trip-dark); background: #eef0fd; font-size: .88rem; font-weight: 700; }
+.plan-ai-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .6rem; }
+.plan-ai-tabs button { max-width: 100%; overflow: hidden; padding: .35rem .9rem; border: 1px solid #dfe2ea; border-radius: 1rem; background: #fff; color: #586078; font-size: .85rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.plan-ai-tabs button.active { border-color: var(--trip); background: var(--trip); color: #fff; }
+.plan-ai-hint, .plan-ai-taste { margin: 0 0 .9rem; color: #7a8194; font-size: .8rem; }
+.plan-ai-taste p { margin: 0 0 .25rem; overflow-wrap: anywhere; }
+.plan-ai-taste span { margin-left: .4rem; padding: .1rem .5rem; border-radius: 1rem; background: #eef0fd; color: var(--trip-dark); font-weight: 700; }
+.plan-ai-msg { margin: 0 0 .8rem; color: #606779; font-size: .88rem; }
+.plan-ai-msg.error { color: #d0473b; }
+.plan-ai-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: .8rem; margin: 0; padding: 0; list-style: none; }
+.plan-ai-card { display: flex; flex-direction: column; gap: .3rem; padding: 1rem 1.1rem; border: 1px solid #e3e6ef; border-radius: .8rem; background: #fff; overflow-wrap: anywhere; }
+.plan-ai-card strong { font-weight: 800; }
+.plan-ai-card small { color: #7a8194; font-size: .8rem; }
+.plan-ai-card p { flex: 1; margin: .2rem 0 .4rem; color: #3f4557; font-size: .86rem; }
+.plan-ai-add { align-self: flex-start; margin-top: auto; padding: .3rem .85rem; border: 0; border-radius: 1rem; background: var(--trip); color: #fff; font-size: .82rem; font-weight: 700; }
+.plan-ai-add:disabled { opacity: .55; }
+.plan-ai-add.done { background: #e7f6ee; color: #2e9e5b; opacity: 1; }
+.plan-pick { padding: 0; border: 0; background: none; color: inherit; font-weight: 700; text-align: left; }
+.plan-pick:hover, .plan-pick:focus-visible { color: var(--trip); text-decoration: underline; }
+.plan-item.ai-base { background: #f6f8ff; }
+.plan-ai-mark { margin-left: .4rem; padding: .05rem .45rem; border-radius: 1rem; background: #eef0fd; color: var(--trip); font-size: .7rem; font-weight: 700; vertical-align: middle; }
