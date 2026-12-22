@@ -42,7 +42,8 @@ it.each(['/', '/tteonabom/'])('%s 배포 경로에서 API와 로그인 쿠키 �
       expect(html).toContain('id="app"')
       expect(html).toContain('<title>TripMate | ' + title + '</title>')
       expect(html).toContain('property="og:site_name" content="TripMate"')
-      expect(html).toContain('rel="icon" href="' + base + 'img/favicon.svg?v=tripmate"')
+      expect(html).toContain('name="theme-color" content="#4F6BC0"')
+      expect(html).toContain('rel="icon" href="' + base + 'img/favicon.svg?v=tripmate-3"')
       expect(html).toContain('property="og:image" content="' + base + 'img/og-tripmate.jpg"')
     }
   } finally {

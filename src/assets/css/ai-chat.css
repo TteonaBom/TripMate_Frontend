@@ -6,7 +6,7 @@
 .ai-panel[hidden] { display: none; }
 .ai-head { display: flex; align-items: center; justify-content: space-between; padding: .85rem 1rem; background: var(--button-primary); color: #fff; }
 .ai-head strong { display: block; font-size: .98rem; }
-.ai-head small { font-size: .74rem; opacity: .85; }
+.ai-head small { font-size: .74rem; }
 .ai-head .btn-close { filter: invert(1); }
 .ai-log { flex: 1; padding: 1rem; overflow-y: auto; background: var(--sand); }
 .ai-msg { max-width: 88%; margin-bottom: .75rem; padding: .6rem .8rem; border-radius: .8rem; font-size: .88rem; line-height: 1.55; }
