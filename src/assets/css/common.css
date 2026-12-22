@@ -1,13 +1,7 @@
-:root {
-  --brand-primary: #4F6BC0;
-  --button-primary: var(--brand-primary);
-  --button-primary-rgb: 79, 107, 192;
-  --button-primary-hover: #405AAE;
-  --trip: #5b6ee8; --trip-dark: #3a4bb8; --sand: #f5f6fa; --ink: #222;
-}
+:root { --trip: #5b6ee8; --trip-dark: #3a4bb8; --sand: #f5f6fa; --ink: #222; }
 body { background: #fff; color: var(--ink); font-family: "Pretendard Variable", Pretendard, "Noto Sans KR", system-ui, sans-serif; word-break: keep-all; }
 .navbar { background: #fff; border-bottom: 1px solid #e5e7eb; }
-.navbar-brand { color: var(--brand-primary) !important; font-weight: 800; letter-spacing: .04em; }
+.navbar-brand { color: var(--trip) !important; font-weight: 800; letter-spacing: .04em; }
 .nav-link { font-size: .95rem; }
 .nav-link.active { color: var(--trip); font-weight: 700; }
 .page-title { margin-bottom: 1.5rem; font-size: 1.5rem; font-weight: 700; text-align: center; }
@@ -21,13 +15,13 @@ footer.text-muted { color: rgba(255, 255, 255, .55) !important; }
 .navbar-overlay .navbar-toggler { border-color: rgba(255, 255, 255, .5); }
 .navbar-overlay .navbar-toggler-icon { filter: invert(1); }
 .navbar-overlay.scrolled, .navbar-overlay:has(.navbar-collapse.show, .collapsing) { background: #fff; border-bottom-color: #e5e7eb; box-shadow: 0 2px 12px rgba(0, 0, 0, .06); }
-.navbar-overlay.scrolled .navbar-brand, .navbar-overlay:has(.show, .collapsing) .navbar-brand { color: var(--brand-primary) !important; }
+.navbar-overlay.scrolled .navbar-brand, .navbar-overlay:has(.show, .collapsing) .navbar-brand { color: var(--trip) !important; }
 .navbar-overlay.scrolled .nav-link, .navbar-overlay:has(.show, .collapsing) .nav-link { color: var(--ink) !important; }
 .navbar-overlay.scrolled .navbar-toggler, .navbar-overlay:has(.show, .collapsing) .navbar-toggler { border-color: rgba(0, 0, 0, .15); }
 .navbar-overlay.scrolled .navbar-toggler-icon, .navbar-overlay:has(.show, .collapsing) .navbar-toggler-icon { filter: none; }
 
 /* 버튼 · 입력창 (Bootstrap 기본색을 브랜드 색으로) */
-.btn-primary { --bs-btn-bg: var(--button-primary); --bs-btn-border-color: var(--button-primary); --bs-btn-hover-bg: var(--button-primary-hover); --bs-btn-hover-border-color: var(--button-primary-hover); --bs-btn-active-bg: var(--button-primary-hover); --bs-btn-active-border-color: var(--button-primary-hover); --bs-btn-disabled-bg: var(--button-primary); --bs-btn-disabled-border-color: var(--button-primary); --bs-btn-focus-shadow-rgb: var(--button-primary-rgb); }
+.btn-primary { --bs-btn-bg: var(--trip); --bs-btn-border-color: var(--trip); --bs-btn-hover-bg: var(--trip-dark); --bs-btn-hover-border-color: var(--trip-dark); --bs-btn-active-bg: var(--trip-dark); --bs-btn-active-border-color: var(--trip-dark); --bs-btn-disabled-bg: var(--trip); --bs-btn-disabled-border-color: var(--trip); --bs-btn-focus-shadow-rgb: 91, 110, 232; }
 .form-control, .form-select { border-color: #dfe2ea; border-radius: .5rem; }
 .form-control:focus, .form-select:focus { border-color: var(--trip); box-shadow: 0 0 0 .2rem rgba(91, 110, 232, .18); }
 .form-check-input:checked { border-color: var(--trip); background-color: var(--trip); }

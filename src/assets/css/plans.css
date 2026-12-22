@@ -4,7 +4,7 @@
 .plan-toolbar { justify-content: space-between; margin-bottom: 1.25rem; }
 .plan-panel .plan-toolbar { padding-bottom: 1.1rem; border-bottom: 1px solid #eceef3; }
 .plan-toolbar h2, .plan-empty h2 { overflow-wrap: anywhere; margin: 0; font-size: 1.22rem; font-weight: 800; }
-.plan-toolbar small { margin-left: .35rem; color: var(--brand-primary); font-size: .9rem; }
+.plan-toolbar small { margin-left: .35rem; color: var(--trip); font-size: .9rem; }
 .plan-toolbar .btn, .plan-empty .btn { display: inline-flex; align-items: center; gap: .45rem; padding: .55rem 1.05rem; flex-shrink: 0; border-radius: 2rem; font-size: .9rem; font-weight: 700; }
 .plan-toolbar .btn-light { color: var(--trip-dark); background: #eef0fd; }
 .plan-empty { padding: 2rem; gap: 1.4rem; background: var(--sand); border-radius: 1rem; }
@@ -12,35 +12,35 @@
 .plan-empty p { margin: .35rem 0 0; color: #606779; font-size: .9rem; }
 .plan-empty .btn { margin-left: auto; }
 
-.plan-summary { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 2.5rem; margin-bottom: 1.5rem; padding: 1.25rem 1.75rem; border-radius: .9rem; background: var(--brand-primary); color: #fff; }
+.plan-summary { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 2.5rem; margin-bottom: 1.5rem; padding: 1.25rem 1.75rem; border-radius: .9rem; background: linear-gradient(135deg, #6f82ec, #5468dc); color: #fff; }
 .plan-departure { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .8rem; margin: 0 0 1rem; font-size: .95rem; }
-.plan-departure span { color: var(--brand-primary); font-size: .88rem; font-weight: 700; }
+.plan-departure span { color: var(--trip-dark); font-size: .88rem; font-weight: 700; }
 .plan-departure strong { overflow-wrap: anywhere; }
 .plan-departure small { color: #626b80; }
 .plan-departure i, .plan-start-here i { margin-right: .35rem; }
-.plan-start-here { display: inline-flex; align-items: center; margin-top: .4rem; padding: .27rem .65rem; border: 1px solid rgba(var(--button-primary-rgb), .22); border-radius: 1rem; background: rgba(var(--button-primary-rgb), .06); color: var(--brand-primary); font-size: .78rem; font-weight: 700; }
-.plan-start-here:enabled:is(:hover, :focus-visible) { background: var(--button-primary); border-color: var(--button-primary); color: #fff; }
-.plan-stat span { display: block; font-size: .78rem; }
+.plan-start-here { display: inline-flex; align-items: center; margin-top: .4rem; padding: .27rem .65rem; border: 1px solid #d9defc; border-radius: 1rem; background: #f4f6ff; color: var(--trip-dark); font-size: .78rem; font-weight: 700; }
+.plan-start-here:enabled:is(:hover, :focus-visible) { background: var(--trip); border-color: var(--trip); color: #fff; }
+.plan-stat span { display: block; font-size: .78rem; opacity: .8; }
 .plan-stat strong { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
 .plan-stat.highlight strong { color: #ffe08a; }
-.plan-stat strong small { color: #fff6cb; font-size: .95rem; font-weight: 700; }
+.plan-stat strong small { font-size: .95rem; font-weight: 700; opacity: .85; }
 .plan-method { flex-basis: 100%; text-align: left; font-size: .75rem; line-height: 1.4; }
 .plan-method:empty { display: none; }
 .plan-card { height: 460px; }
 .plan-clear { margin-left: .6rem; padding: 0; border: 0; background: none; color: #d0473b; font-size: .8rem; font-weight: 700; }
 .plan-list { flex: 1; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
 .plan-item { display: flex; align-items: center; gap: .85rem; padding: .8rem 1.25rem; border-bottom: 1px solid #f1f2f6; }
-.plan-no { display: grid; flex: 0 0 34px; place-items: center; height: 34px; border-radius: 50%; background: rgba(var(--button-primary-rgb), .07); color: var(--brand-primary); font-size: .85rem; font-weight: 800; }
-.plan-no.start { background: var(--brand-primary); color: #fff; font-size: .68rem; }
+.plan-no { display: grid; flex: 0 0 34px; place-items: center; height: 34px; border-radius: 50%; background: #eef0fd; color: var(--trip); font-size: .85rem; font-weight: 800; }
+.plan-no.start { background: var(--trip); color: #fff; font-size: .68rem; }
 .plan-item .place-info { flex: 1; }
-.plan-item .place-addr i { color: var(--brand-primary); }
+.plan-item .place-addr i { color: var(--trip); }
 .plan-actions { display: flex; gap: .2rem; }
 .plan-actions button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: #b4b9c8; }
-.plan-actions button:hover { background: var(--sand); color: var(--brand-primary); }
+.plan-actions button:hover { background: var(--sand); color: var(--trip); }
 .plan-actions [data-remove]:hover { color: #d0473b; }
 #planMap { height: 460px; }
-.plan-route { stroke: var(--brand-primary); }
-.plan-marker span { display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid #fff; border-radius: 50%; background: var(--brand-primary); color: #fff; font-size: .8rem; font-weight: 800; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+.plan-route { stroke: var(--trip); }
+.plan-marker span { display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid #fff; border-radius: 50%; background: var(--trip); color: #fff; font-size: .8rem; font-weight: 800; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
 .plan-marker.start span { background: #f08a4b; }
 
 /* F104 계획 정보 입력 폼 */
@@ -57,14 +57,14 @@
 .plan-msg { flex: 1; margin: 0; color: #888; font-size: .85rem; }
 .plan-msg.ok { color: #2e9e5b; }
 .plan-msg.error { color: #d0473b; }
-.plan-optimize { margin-left: auto; padding: .25rem .8rem; border: 0; border-radius: 999px; background: #fff; color: var(--brand-primary); font-size: .8rem; font-weight: 800; }
+.plan-optimize { margin-left: auto; padding: .25rem .8rem; border: 0; border-radius: 999px; background: #fff; color: var(--trip); font-size: .8rem; font-weight: 800; }
 .plan-optimize i { margin-right: .3rem; }
 .plan-hint { margin-left: .4rem; color: #aaa; font-size: .75rem; font-weight: 400; }
 /* 드래그 앤 드롭: 끄는 중인 항목은 흐리게, 놓을 위치는 위쪽 선으로 표시 */
 .plan-item[draggable="true"] { cursor: grab; }
 .plan-item.dragging { opacity: .4; }
-.plan-item.drop-before { box-shadow: inset 0 3px 0 var(--brand-primary); }
-.plan-item.drop-after { box-shadow: inset 0 -3px 0 var(--brand-primary); }
+.plan-item.drop-before { box-shadow: inset 0 3px 0 var(--trip); }
+.plan-item.drop-after { box-shadow: inset 0 -3px 0 var(--trip); }
 .plan-grip { color: #c8ccd8; }
 
 .plan-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 315px), 1fr)); gap: .9rem; margin: 0; padding: 0; list-style: none; }

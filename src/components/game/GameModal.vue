@@ -148,11 +148,11 @@ em { color:var(--accent); font-style:normal; }
 p { color:#475b78; font-size:clamp(.94rem,1.36vw,1.18rem); font-weight:550; margin:0; letter-spacing:-.025em; }
 .board { grid-area:board; height:min(78vh,740px,54vw); width:100%; min-height:370px; align-self:center; }
 .actions { grid-area:controls; align-self:start; padding-left:8%; width:min(100%,365px); }
-.primary-action { justify-content:center; gap:.7em; background:var(--button-primary); color:white; font-size:1.22rem; width:100%; padding:1rem .7rem; border-radius:1.15rem; box-shadow:0 5px 0 var(--button-primary-hover), 0 12px 24px rgba(var(--button-primary-rgb), .2); font-weight:800; }
+.primary-action { justify-content:center; gap:.7em; background:var(--trip); color:white; font-size:1.22rem; width:100%; padding:1rem .7rem; border-radius:1.15rem; box-shadow:0 5px 0 var(--trip-dark), 0 12px 24px rgba(91, 110, 232, .2); font-weight:800; }
 .primary-action[aria-disabled=true] { cursor:wait; opacity:.7; }
 .primary-action:not([aria-disabled=true]):hover { filter:brightness(1.1); }
-.primary-action:not([aria-disabled=true]):active { transform:translateY(3px); box-shadow:0 2px 0 var(--button-primary-hover); }
-.redraw { justify-content:space-evenly; margin-top:1.1rem; }
+.primary-action:not([aria-disabled=true]):active { transform:translateY(3px); box-shadow:0 2px 0 var(--trip-dark); }
+.redraw { justify-content:space-evenly; gap:.5rem; flex-wrap:wrap; margin-top:1.1rem; }
 .secondary-action { color:#354866; padding:.65rem .3rem; font-size:.95rem; }
 .secondary-action:hover { text-decoration:underline; text-underline-offset:4px; }
 .game-message { flex:1; text-align:center; display:grid; justify-items:center; align-content:center; gap:1rem; padding:1.5rem; }

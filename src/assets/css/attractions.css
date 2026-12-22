@@ -13,7 +13,7 @@
 .type-chip { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem 1rem; border: 1px solid #dfe2ea; border-radius: 999px; background: #fff; color: #444; font-size: .88rem; font-weight: 600; transition: background .2s, border-color .2s, color .2s; }
 .type-chip i { font-size: 1rem; }
 .type-chip:hover { border-color: var(--trip); color: var(--trip); }
-.type-chip.active { border-color: var(--button-primary); background: var(--button-primary); color: #fff; }
+.type-chip.active { border-color: var(--trip); background: var(--trip); color: #fff; }
 
 /* 지도 + 목록 */
 .map-card, .list-card, .chart-card { overflow: hidden; border: 1px solid #eceef3; border-radius: .9rem; background: #fff; box-shadow: 0 6px 20px rgba(30, 40, 90, .06); }
@@ -42,7 +42,7 @@
 .place-buttons { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; padding: .6rem .85rem .6rem .4rem; }
 .place-buttons button { display: flex; align-items: center; justify-content: center; gap: .22rem; min-height: 34px; padding: .35rem .6rem; border: 0; border-radius: .5rem; font-size: .81rem; font-weight: 700; }
 .place-save { background: #eef0fd; color: var(--trip-dark); }
-.place-save:hover, .place-save:focus-visible { color: #fff; background: var(--button-primary); }
+.place-save:hover, .place-save:focus-visible { color: #fff; background: var(--trip); }
 .place-more { background: none; color: #646b7d; }
 .place-more:hover, .place-more:focus-visible { color: var(--trip); }
 .load-more { display: block; width: calc(100% - 2.5rem); margin: 1rem 1.25rem; padding: .6rem; border: 1px solid #dfe2ea; border-radius: 999px; background: #fff; color: #555; font-size: .88rem; font-weight: 700; transition: border-color .2s, color .2s; }

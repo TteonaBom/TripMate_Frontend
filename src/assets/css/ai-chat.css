@@ -1,23 +1,23 @@
 /* AI 여행 도우미 (Spring AI) */
-.ai-fab { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1040; display: inline-flex; align-items: center; gap: .45rem; padding: .7rem 1.1rem; border: 0; border-radius: 999px; background: var(--button-primary); color: #fff; font-size: .9rem; font-weight: 700; box-shadow: 0 6px 20px rgba(var(--button-primary-rgb), .35); }
-.ai-fab:hover, .ai-fab:focus-visible { background: var(--button-primary-hover); }
+.ai-fab { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1040; display: inline-flex; align-items: center; gap: .45rem; padding: .7rem 1.1rem; border: 0; border-radius: 999px; background: var(--trip); color: #fff; font-size: .9rem; font-weight: 700; box-shadow: 0 6px 20px rgba(58, 75, 184, .35); }
+.ai-fab:hover, .ai-fab:focus-visible { background: var(--trip-dark); }
 .ai-fab[aria-expanded="true"] { display: none; }
 .ai-panel { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1041; display: flex; flex-direction: column; width: min(380px, calc(100vw - 2rem)); height: min(560px, calc(100vh - 6rem)); border: 1px solid #e5e7eb; border-radius: 1rem; background: #fff; box-shadow: 0 12px 40px rgba(0, 0, 0, .18); overflow: hidden; }
 .ai-panel[hidden] { display: none; }
-.ai-head { display: flex; align-items: center; justify-content: space-between; padding: .85rem 1rem; background: var(--button-primary); color: #fff; }
+.ai-head { display: flex; align-items: center; justify-content: space-between; padding: .85rem 1rem; background: var(--trip); color: #fff; }
 .ai-head strong { display: block; font-size: .98rem; }
-.ai-head small { font-size: .74rem; }
+.ai-head small { font-size: .74rem; opacity: .85; }
 .ai-head .btn-close { filter: invert(1); }
 .ai-log { flex: 1; padding: 1rem; overflow-y: auto; background: var(--sand); }
 .ai-msg { max-width: 88%; margin-bottom: .75rem; padding: .6rem .8rem; border-radius: .8rem; font-size: .88rem; line-height: 1.55; }
 .ai-msg p { margin: 0; }
-.ai-msg.me { margin-left: auto; background: var(--button-primary); color: #fff; border-bottom-right-radius: .2rem; }
+.ai-msg.me { margin-left: auto; background: var(--trip); color: #fff; border-bottom-right-radius: .2rem; }
 .ai-msg.bot { background: #fff; border: 1px solid #e5e7eb; border-bottom-left-radius: .2rem; }
 .ai-msg.pending { color: #6b7280; }
 .ai-msg.error { border-color: #f3c2c2; background: #fff5f5; color: #b42318; }
 .ai-examples { display: flex; flex-direction: column; gap: .35rem; margin-top: .6rem; }
-.ai-examples button { padding: .35rem .6rem; border: 1px solid #dfe2ea; border-radius: .5rem; background: #fff; color: var(--button-primary); font-size: .8rem; text-align: left; }
-.ai-examples button:is(:hover, :focus-visible) { border-color: var(--button-primary); }
+.ai-examples button { padding: .35rem .6rem; border: 1px solid #dfe2ea; border-radius: .5rem; background: #fff; color: var(--trip-dark); font-size: .8rem; text-align: left; }
+.ai-examples button:hover { border-color: var(--trip); }
 .ai-tools { margin: .55rem 0 0; padding: .5rem 0 0 0; border-top: 1px dashed #e5e7eb; list-style: none; font-size: .74rem; color: #4b5563; }
 .ai-tools li { display: flex; align-items: baseline; gap: .3rem; flex-wrap: wrap; }
 .ai-tools li i { color: #16a34a; }
@@ -25,5 +25,4 @@
 .ai-tools code { color: #6b7280; font-size: .7rem; word-break: break-all; }
 .ai-tools.none { margin-top: .55rem; padding-top: .5rem; border-top: 1px dashed #e5e7eb; font-size: .74rem; color: #9ca3af; }
 .ai-form { display: flex; gap: .5rem; padding: .75rem; border-top: 1px solid #e5e7eb; }
-.ai-form .form-control:focus { border-color: var(--button-primary); box-shadow: 0 0 0 .2rem rgba(var(--button-primary-rgb), .18); }
 .ai-form .btn { flex: none; }
