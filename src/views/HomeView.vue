@@ -10,6 +10,8 @@ const views = [
   { image: 'hero-wolji.webp', place: '경주 동궁과 월지', query: { area: 35, sigungu: 2, q: '동궁과 월지' }, position: 'center top' },
   { image: 'hero-seoul.webp', place: '서울 경복궁', query: { area: 1, sigungu: 23, q: '경복궁' } },
   { image: 'hero-seorak.webp', place: '강원 설악산', query: { area: 32, sigungu: 5, q: '설악산' }, position: '71% center' },
+  { image: 'hero-apsan.jpg', place: '대구 앞산 해넘이전망대', query: { area: 4, sigungu: 1, q: '앞산 해넘이전망대' } },
+  { image: 'hero-ibagu.jpg', place: '부산 친환경 스카이웨이 전망대(이바구길)', query: { area: 6, sigungu: 5, q: '친환경 스카이웨이 전망대(이바구길)' }, position: '34% center' },
 ]
 const gallery = ref(null)
 const chapter = ref(0)

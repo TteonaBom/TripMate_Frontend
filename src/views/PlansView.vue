@@ -96,7 +96,7 @@ function drop(event, index) {
 }
 </script>
 <template>
-  <header class="page-hero plans-hero" :style="{ backgroundImage: 'url(' + assetUrl('img/busan.webp') + ')' }">
+  <header class="page-hero plans-hero" :style="{ backgroundImage: 'url(' + assetUrl('img/hero-apsan.jpg') + ')', backgroundPosition: 'center 12%' }">
     <div class="page-hero-inner">
       <p class="page-hero-eyebrow">TRAVEL PLANS</p>
       <h1>여행계획</h1>
