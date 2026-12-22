@@ -23,6 +23,6 @@ export function planPayload(fields, attractionNos) {
 
 export const listPlans = () => request('api/plans')
 export const createPlan = json => request('api/plans', { method: 'POST', json })
-export const appendPlace = (planId, attractionNo) => request('api/plans/' + planId + '/places', {
-  method: 'POST', json: { attractionNo },
+export const appendPlace = (planId, attractionNo, plan) => request('api/plans/' + planId + '/places', {
+  method: 'POST', json: { attractionNo, membershipId: plan?.membershipId, baseVersion: plan?.versions?.COURSE },
 })

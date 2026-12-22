@@ -1,4 +1,5 @@
 import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
+import { useCollaboration } from './useCollaboration'
 import { useAuth } from '../stores/auth'
 import { request } from '../services/api'
 import { load, remove as removeStorage, save } from '../utils/storage'
@@ -6,9 +7,10 @@ import { hasCoordinates } from '../data/attractions'
 import { PLAN_LIMIT, createPlan, emptyFields, listPlans, planPayload } from '../services/plans'
 import { haversine, solveRoute } from '../utils/algorithms'
 
-export const emptyPlan = () => ({ planId: null, ...emptyFields(), items: [], savedOrder: null, dirty: false })
+export const emptyPlan = () => ({ planId: null, membershipId: null, role: null, versions: null, ...emptyFields(), items: [], savedOrder: null, dirty: false })
 export const fromServer = plan => ({
-  planId: plan.planId, title: plan.title, startDate: plan.startDate || '', endDate: plan.endDate || '',
+  planId: plan.planId, membershipId: plan.membershipId, role: plan.role, versions: plan.versions,
+  title: plan.title, startDate: plan.startDate || '', endDate: plan.endDate || '',
   budget: plan.budget ?? '', memo: plan.memo || '', dirty: false,
   savedOrder: (plan.places || []).map(p => Number(p.attractionNo)),
   items: (plan.places || []).map(p => ({ no: Number(p.attractionNo), title: p.title, addr: p.addr1 || '', type: String(p.contentTypeId ?? ''), image: p.firstImage1 || '', lat: Number(p.latitude), lng: Number(p.longitude) })),
@@ -29,6 +31,19 @@ export function useTripPlan(initialId) {
   let listRevision = 0
   let disposed = false
 
+  const { live, dirty: liveDirty } = useCollaboration(state, fromServer, leavePlan, loadList)
+  function leavePlan(text) {
+    revision++
+    busy.value = false
+    finishEditing()
+    show(emptyPlan(), text, 'ok')
+    loadList()
+  }
+  function changeCourse(edit) {
+    if (live.active) return live.course(edit)
+    edit()
+  }
+
   const plannedNos = computed(() => state.items.map(item => item.no))
   const routable = computed(() => state.items.every(hasCoordinates))
   const currentDistance = computed(() => state.items.reduce((sum, item, i) => i ? sum + haversine(state.items[i - 1], item) : 0, 0))
@@ -39,7 +54,7 @@ export function useTripPlan(initialId) {
     if (!save('tripPlanDraft', { ...state, owner: user.value?.id })) setMessage('브라우저에 초안을 보관할 수 없습니다. 계획을 서버에 저장해 주세요.', 'error')
   }
   watch(() => [state.title, state.startDate, state.endDate, state.budget, state.memo, state.items], () => {
-    if (restoring || !editing.value) return
+    if (restoring || !editing.value || state.membershipId) return
     state.dirty = true
     setMessage(user.value ? '저장하지 않은 변경 사항이 있어요.' : '로그인하면 이 계획을 저장할 수 있어요.')
     persist()
@@ -53,6 +68,7 @@ export function useTripPlan(initialId) {
     original = { ...state, items: [...state.items] }
     editing.value = true
     setMessage('')
+    if (state.membershipId) return
     const draft = load('tripPlanDraft', {})
     const ownDraft = draft.owner ? draft.owner === user.value?.id : !draft.planId
     if (!ownDraft || !draft.dirty || (draft.planId ?? null) !== state.planId) return
@@ -69,6 +85,7 @@ export function useTripPlan(initialId) {
   }
   function cancelEditing() {
     if (busy.value || !editing.value) return
+    if (live.active) { savePlan(); return }
     const previous = original
     finishEditing()
     show(previous)
@@ -77,11 +94,15 @@ export function useTripPlan(initialId) {
     if (error.status === 401) { setUser(null); setMessage('로그인이 만료되었습니다. 다시 로그인해 주세요.', 'error') }
     else setMessage(error.message, 'error')
   }
-  function remove(no) { if (editing.value && !busy.value) state.items = state.items.filter(item => item.no !== Number(no)) }
+  function remove(no) { if (editing.value && !busy.value) return changeCourse(() => { state.items = state.items.filter(item => item.no !== Number(no)) }) }
   function move(from, to) {
     if (!editing.value || busy.value || from === to || from < 0 || from >= state.items.length || to < 0 || to > state.items.length) return
-    const items = [...state.items]; const [item] = items.splice(from, 1)
-    items.splice(from < to ? to - 1 : to, 0, item); state.items = items
+    return changeCourse(() => {
+      const items = [...state.items]
+      const [item] = items.splice(from, 1)
+      items.splice(from < to ? to - 1 : to, 0, item)
+      state.items = items
+    })
   }
   const confirmDiscard = () => !state.dirty || window.confirm('저장하지 않은 변경 사항이 사라져요. 계속할까요?')
   async function loadList() {
@@ -100,7 +121,10 @@ export function useTripPlan(initialId) {
   }
   async function selectPlan(id) {
     if (busy.value || !confirmDiscard()) return false
-    if (editing.value) cancelEditing()
+    if (editing.value && live.active) {
+      if (!await live.flush()) return false
+      finishEditing()
+    } else if (editing.value) cancelEditing()
     if (!id) { show(emptyPlan()); return true }
     const token = ++revision; busy.value = true
     try {
@@ -113,6 +137,11 @@ export function useTripPlan(initialId) {
   async function savePlan() {
     if (busy.value || !editing.value) return
     if (!user.value) { setMessage('로그인하면 계획을 저장할 수 있어요.', 'error'); openAuth('login'); return }
+    if (live.active) {
+      if (await live.flush()) { finishEditing(); setMessage('저장됐어요.', 'ok') }
+      else setMessage('저장 대기 중인 내용을 확인해 주세요.', 'error')
+      return
+    }
     const token = ++revision; busy.value = true
     try {
       // 이름·기간만 바꿀 때는 다른 화면에서 새로 담은 장소를 덮어쓰지 않는다.
@@ -125,12 +154,12 @@ export function useTripPlan(initialId) {
       show(fromServer(result), '계획을 저장했어요.', 'ok'); await loadList()
     } catch (error) {
       if (disposed || token !== revision) return
-      if (error.status === 404) { state.planId = null; original = emptyPlan(); persist() }
+      if (error.status === 404 && state.membershipId) return leavePlan(error.message)
       onError(error)
     } finally { if (token === revision) busy.value = false }
   }
   async function deletePlan() {
-    if (busy.value || !state.planId || !window.confirm("'" + state.title + "' 계획을 삭제할까요?")) return
+    if (busy.value || !state.planId || !window.confirm("'" + state.title + "' 계획을 삭제할까요? 모든 참여자의 일정과 메모가 삭제됩니다.")) return
     const token = ++revision; busy.value = true
     try {
       await request('api/plans/' + state.planId, { method: 'DELETE' })
@@ -147,16 +176,16 @@ export function useTripPlan(initialId) {
       finishEditing()
       show(emptyPlan())
     }
-    const result = await loadList()
-    if (!result || disposed || token !== revision || editing.value) return
+    await loadList()
+    if (!id || disposed || token !== revision || editing.value) return
     // 담기 완료 후에는 브라우저에 남은 사본 대신 요청한 계획의 최신 코스를 읽는다.
     if (initialId) await selectPlan(initialId)
   }, { immediate: true })
   onScopeDispose(() => { disposed = true; revision++; listRevision++ })
   return {
-    state, plans, loadingList, editing, beginEditing, cancelEditing, message, messageKind, busy, plannedNos, currentDistance, optimized, savings,
+    state, plans, live, liveDirty, leavePlan, loadList, loadingList, editing, beginEditing, cancelEditing, message, messageKind, busy, plannedNos, currentDistance, optimized, savings,
     routable, remove, move, selectPlan, savePlan, deletePlan,
-    optimize: () => { if (editing.value && !busy.value) state.items = optimized.value.order.map(i => state.items[i]) },
-    clear: () => { if (editing.value && !busy.value && window.confirm('담은 장소를 모두 비울까요?')) state.items = [] },
+    optimize: () => { if (editing.value && !busy.value) return changeCourse(() => { state.items = optimized.value.order.map(i => state.items[i]) }) },
+    clear: () => { if (editing.value && !busy.value && window.confirm('담은 장소를 모두 비울까요?')) return changeCourse(() => { state.items = [] }) },
   }
 }

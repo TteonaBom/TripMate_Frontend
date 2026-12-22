@@ -39,6 +39,7 @@ export function useAuth() {
     }
   }
   const logout = async () => {
+    sessionStorage.removeItem('tripInvite')
     try { await request('api/sessions', { method: 'DELETE' }) } catch { /* 기존 동작: 서버 연결 실패 시에도 화면 로그아웃 */ }
     setUser(null)
     modal.value = null
