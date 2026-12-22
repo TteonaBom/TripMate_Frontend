@@ -33,6 +33,7 @@ export default defineConfig(({ mode }) => {
         input: {
           home: fileURLToPath(new URL('./index.html', import.meta.url)),
           attractions: fileURLToPath(new URL('./attractions.html', import.meta.url)),
+          recommend: fileURLToPath(new URL('./recommend.html', import.meta.url)),
           plans: fileURLToPath(new URL('./plans.html', import.meta.url)),
           board: fileURLToPath(new URL('./board.html', import.meta.url)),
         },

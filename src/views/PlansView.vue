@@ -116,7 +116,7 @@ function drop(event, index) {
 }
 </script>
 <template>
-  <header class="page-hero plans-hero" :style="{ backgroundImage: 'url(' + assetUrl('img/busan.webp') + ')' }">
+  <header class="page-hero plans-hero" :style="{ backgroundImage: 'url(' + assetUrl('img/hero-apsan.jpg') + ')', backgroundPosition: 'center 12%' }">
     <div class="page-hero-inner">
       <p class="page-hero-eyebrow">TRAVEL PLANS</p>
       <h1>여행계획</h1>
@@ -228,7 +228,7 @@ function drop(event, index) {
                 <i class="bi bi-flag" aria-hidden="true"></i>여기서 출발
               </button>
             </span>
-            <span v-if="editing" class="plan-actions"><button type="button" :disabled="courseBusy || !index" :aria-label="item.title + ' 앞으로'" @click="plan.move(index, index - 1)"><i class="bi bi-chevron-up"></i></button><button type="button" :disabled="courseBusy || index === state.items.length - 1" :aria-label="item.title + ' 뒤로'" @click="plan.move(index, index + 2)"><i class="bi bi-chevron-down"></i></button><button type="button" :disabled="courseBusy" :aria-label="item.title + ' 계획에서 빼기'" @click="plan.remove(item.no)"><i class="bi bi-x-lg"></i></button></span>
+            <span v-if="editing" class="plan-actions"><button type="button" :disabled="courseBusy || !index" :aria-label="item.title + ' 앞으로'" @click="plan.move(index, index - 1)"><i class="bi bi-chevron-up"></i></button><button type="button" :disabled="courseBusy || index === state.items.length - 1" :aria-label="item.title + ' 뒤로'" @click="plan.move(index, index + 2)"><i class="bi bi-chevron-down"></i></button><button type="button" data-remove :disabled="courseBusy" :aria-label="item.title + ' 계획에서 빼기'" @click="plan.remove(item.no)"><i class="bi bi-x-lg"></i></button></span>
           </li>
         </ol>
       </div></div>

@@ -32,12 +32,20 @@ it.each(['/', '/tteonabom/'])('%s 배포 경로에서 API와 로그인 쿠키 �
     expect(requests).toEqual(['/tteonabom/api/sessions'])
     expect(origins).toEqual(['http://127.0.0.1:' + backend.address().port])
     expect(response.headers.get('set-cookie')).toContain('Path=' + base + ';')
-    const entry = await fetch(origin + base + 'attractions.html')
-    expect(entry.status).toBe(200)
-    expect(await entry.text()).toContain('id="app"')
-    const plans = await fetch(origin + base + 'plans.html?planId=7')
-    expect(plans.status).toBe(200)
-    expect(await plans.text()).toContain('떠나봄 | 여행계획')
+    for (const [page, title] of [
+      ['index.html', '홈'], ['attractions.html', '지역별 관광지'], ['recommend.html', '추천 여행지'],
+      ['plans.html?planId=7', '여행계획'], ['board.html', '여행정보 공유'],
+    ]) {
+      const entry = await fetch(origin + base + page)
+      expect(entry.status).toBe(200)
+      const html = await entry.text()
+      expect(html).toContain('id="app"')
+      expect(html).toContain('<title>TripMate | ' + title + '</title>')
+      expect(html).toContain('property="og:site_name" content="TripMate"')
+      expect(html).toContain('name="theme-color" content="#5b6ee8"')
+      expect(html).toContain('rel="icon" href="' + base + 'img/favicon.svg?v=tripmate-5"')
+      expect(html).toContain('property="og:image" content="' + base + 'img/og-tripmate.jpg"')
+    }
   } finally {
     await vite?.close()
     if (backend.listening) await new Promise(resolve => backend.close(resolve))

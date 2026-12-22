@@ -79,7 +79,7 @@ function removePost() {
 </script>
 
 <template>
-  <header class="page-hero" :style="{ backgroundImage: 'url(' + assetUrl('img/busan.webp') + ')' }">
+  <header class="page-hero" :style="{ backgroundImage: 'url(' + assetUrl('img/hero-ibagu.jpg') + ')', backgroundPosition: '34% 44%' }">
     <div class="page-hero-inner"><p class="page-hero-eyebrow">COMMUNITY</p><h1>여행정보 공유</h1><p>다녀온 여행지의 꿀팁과 후기를 다른 여행자들과 나눠 보세요.</p></div>
   </header>
   <div class="container">

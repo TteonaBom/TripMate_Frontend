@@ -70,7 +70,7 @@ onBeforeUnmount(() => { controller?.abort(); document.removeEventListener('keydo
 <template>
   <button ref="fab" type="button" class="ai-fab" :aria-expanded="open" aria-controls="aiPanel" @click="toggle(true)"><i class="bi bi-stars" aria-hidden="true"></i><span>AI 여행 도우미</span></button>
   <section id="aiPanel" class="ai-panel" :hidden="!open" aria-label="AI 여행 도우미">
-    <header class="ai-head"><div><strong>AI 여행 도우미</strong><small>떠나봄 관광지 DB · OpenWeatherMap 예보로 답해요</small></div><div class="ai-head-actions"><button v-if="messages.length" type="button" class="ai-restart" title="앞 대화를 지우고 새로 시작해요" @click="restart"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>새 대화</button><button type="button" class="btn-close" aria-label="닫기" @click="toggle(false)"></button></div></header>
+    <header class="ai-head"><div><strong>AI 여행 도우미</strong><small>TripMate 관광지 DB · OpenWeatherMap 예보로 답해요</small></div><button type="button" class="btn-close" aria-label="닫기" @click="toggle(false)"></button></header>
     <div ref="log" class="ai-log" aria-live="polite">
       <div class="ai-msg bot"><p>안녕하세요! 관광지, 날씨, 내 여행 계획을 물어보세요.</p><div class="ai-examples"><button v-for="example in examples" :key="example" type="button" :disabled="busy" @click="ask(example)">{{ example }}</button></div></div>
       <div v-for="(message, index) in messages" :key="index" class="ai-msg" :class="[message.who, { pending: message.pending, error: message.error }]">

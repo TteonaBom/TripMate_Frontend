@@ -5,6 +5,7 @@ import { useAuth } from '../../stores/auth'
 import { recommendations } from '../../data/recommendations'
 import { assetUrl } from '../../utils/storage'
 import { CATEGORIES, PAGE_SIZE, addToPlanDraft, collectCourse, deleteCourse, courseSource, listCourseChannels, listCourses, planItems } from '../../services/youtube'
+import RegionGames from '../game/RegionGames.vue'
 import ChannelAdmin from './ChannelAdmin.vue'
 
 /** 기획서 2-2 추천 여행지 영역: 추천 방식 선택(게임 / 유튜브 / TripMate) + 추천 목록 탭(TripMate 추천 / 여행 유튜버 / 예능) */
@@ -14,6 +15,7 @@ const { user, openAuth } = useAuth()
 const TABS = [{ key: 'TRIPMATE', label: 'TripMate 추천' }, { key: 'YOUTUBER', label: CATEGORIES.YOUTUBER }, { key: 'VARIETY', label: CATEGORIES.VARIETY }]
 const emptyTab = () => ({ loaded: false, channels: [], channelId: '', items: [], total: 0, page: 1 })
 
+const showGames = ref(false)
 const tab = ref('TRIPMATE')
 const videoTabs = reactive({ YOUTUBER: emptyTab(), VARIETY: emptyTab() })
 const loading = ref(false)
@@ -57,7 +59,8 @@ function selectChannel(channelId) {
   load(tab.value)
 }
 function chooseMethod(method) {
-  if (method === 'game') { notice.value = '룰렛·다트 게임은 준비 중이에요.'; return }
+  showGames.value = method === 'game'
+  if (showGames.value) return
   // "유튜브"를 누르면 여행 유튜버 탭부터 (먼저 보여 줄 탭은 기획서 보류 목록 2-Q2)
   openTab(method === 'youtube' ? 'YOUTUBER' : 'TRIPMATE')
 }
@@ -116,11 +119,13 @@ async function collect() {
     <div class="container">
 
       <div class="reco-methods" role="group" aria-label="추천 방식">
-        <button type="button" class="reco-method" aria-disabled="true" @click="chooseMethod('game')"><strong>🎯 게임</strong><span>룰렛·다트로 여행지 정하기</span><em>준비 중</em></button>
-        <button type="button" class="reco-method" :class="{ active: isVideoTab }" :aria-pressed="isVideoTab" @click="chooseMethod('youtube')"><strong><i class="bi bi-play-fill"></i> 유튜브</strong><span>영상에 나온 코스</span></button>
-        <button type="button" class="reco-method" :class="{ active: !isVideoTab }" :aria-pressed="!isVideoTab" @click="chooseMethod('tripmate')"><strong>⭐ TripMate</strong><span>TripMate 추천 여행지</span></button>
+        <button type="button" class="reco-method" :class="{ active: showGames }" :aria-pressed="showGames" @click="chooseMethod('game')"><strong>🎯 게임</strong><span>룰렛·다트로 여행지 정하기</span></button>
+        <button type="button" class="reco-method" :class="{ active: !showGames && isVideoTab }" :aria-pressed="!showGames && isVideoTab" @click="chooseMethod('youtube')"><strong><i class="bi bi-play-fill"></i> 유튜브</strong><span>영상에 나온 코스</span></button>
+        <button type="button" class="reco-method" :class="{ active: !showGames && !isVideoTab }" :aria-pressed="!showGames && !isVideoTab" @click="chooseMethod('tripmate')"><strong>⭐ TripMate</strong><span>TripMate 추천 여행지</span></button>
       </div>
 
+      <RegionGames v-if="showGames" />
+      <template v-else>
       <div class="reco-tabs" role="tablist" aria-label="추천 목록">
         <button v-for="item in TABS" :key="item.key" type="button" role="tab" :aria-selected="tab === item.key" :class="{ active: tab === item.key }" @click="openTab(item.key)">{{ item.label }}</button>
       </div>
@@ -181,6 +186,7 @@ async function collect() {
         </form>
         <ChannelAdmin v-if="isAdmin" :key="tab" :category="tab" @collected="load(tab)" />
       </div>
+      </template>
     </div>
   </section>
 </template>

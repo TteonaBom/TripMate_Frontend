@@ -108,10 +108,15 @@ it('코스가 더 있으면 다음 쪽을 이어 붙인다', async () => {
   expect(fetch.mock.calls.filter(([url]) => String(url).includes('/channels'))).toHaveLength(1)
 })
 
-it('게임은 준비 중 안내만 한다', async () => {
+it('게임 선택 시 두 게임을 보여 주고 TripMate 추천으로 돌아갈 수 있다', async () => {
   await setup(vi.fn())
   method('게임').click(); await settle()
-  expect(document.querySelector('.reco-notice').textContent).toContain('준비 중')
+  expect(method('게임').getAttribute('aria-pressed')).toBe('true')
+  expect(document.querySelector('.game-options').textContent).toContain('지도 다트')
+  expect(document.querySelector('.game-options').textContent).toContain('룰렛')
+  expect(document.querySelector('.reco-tabs')).toBeNull()
+  method('TripMate').click(); await settle()
+  expect(tab('TripMate 추천').getAttribute('aria-selected')).toBe('true')
 })
 
 it('비회원도 코스 전체를 내 여행 계획 초안에 담고 여행계획으로 이동한다', async () => {

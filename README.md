@@ -1,4 +1,4 @@
-# 떠나봄 프론트엔드
+# TripMate 프론트엔드
 
 기존 HTML/JavaScript 화면을 Vue 3의 Composition API와 단일 파일 컴포넌트(SFC)로 옮긴 여행 서비스입니다. Vite로 개발·빌드하고 Vue Router로 페이지를 전환합니다.
 
@@ -37,17 +37,37 @@ npm run preview    # 빌드 결과 로컬 미리보기
 
 ## 배포와 기존 주소
 
-`index.html`, `attractions.html`, `plans.html`, `board.html`은 Vue 앱을 띄우는 진입 파일만 담당합니다. 실제 화면·상태·이벤트 처리는 모두 `src/`에 있습니다.
+`index.html`, `attractions.html`, `recommend.html`, `plans.html`, `board.html`은 Vue 앱을 띄우는 진입 파일만 담당합니다. 실제 화면·상태·이벤트 처리는 모두 `src/`에 있습니다.
 
 - `/` 또는 `/index.html`: 홈
 - `/attractions.html`: 지역별 관광지, 지도, 통계, 여행계획에 담기
+- `/recommend.html`에서 지도 다트, 룰렛, 유튜브 코스와 TripMate 추천을 제공합니다.
 - `/plans.html`: 여행계획 생성·편집, 방문 순서와 최단 경로 관리
 - `/board.html`: 여행정보 공유 게시판
 - 기존 `?area=6&sigungu=1&type=12&q=부산` 형태의 검색 주소도 유지합니다.
 
-네 진입 파일을 모두 빌드하므로 기존 `.html` 주소를 직접 열거나 새로고침할 수 있습니다. `dist/`의 **전체 내용**을 정적 파일 서버에 배포합니다.
+다섯 진입 파일을 모두 빌드하므로 기존 `.html` 주소를 직접 열거나 새로고침할 수 있습니다. `dist/`의 **전체 내용**을 정적 파일 서버에 배포합니다.
 
 기존 Tomcat의 `/tteonabom/` 아래에 배포하려면 `.env.local`에서 `VITE_BASE_PATH=/tteonabom/`으로 지정한 뒤 빌드합니다. 운영 환경에서는 Vite 프록시가 동작하지 않으므로 같은 배포 경로 아래의 `/api/*`를 백엔드가 제공하거나 별도 리버스 프록시/API 주소를 구성해야 합니다.
+
+## 랜덤 여행지 게임
+
+추천 여행지에서 **게임**을 선택하고 지도 다트 또는 룰렛을 엽니다. 모달이 열릴 때 `GET /api/attractions/game-regions`로 관광지가 있는 시군구를 한 번 읽습니다. 시도를 먼저 동일 확률로 뽑고, 선택한 시도 안에서 시군구를 동일 확률로 뽑습니다. 시군구가 한 곳이면 바로 확정합니다. 재추첨도 같은 목록을 사용하므로 같은 지역이 다시 나올 수 있습니다.
+
+**계획짜러 가기**를 누르면 응답의 두 코드로 지역별 관광지를 검색합니다. 부산 해운대구가 `(6, 16)`이면 `/attractions.html?area=6&sigungu=16`으로 이동합니다. 여행계획에 담기는 기존 관광지 화면에서 진행합니다.
+
+### 다트 지도 갱신
+
+지도 출처는 국가공간정보포털(V-World)과 공공데이터포털입니다. 2023년 7월 29일 배포 경계를 [KnellBalm/kr-admin-geojson](https://github.com/KnellBalm/kr-admin-geojson)에서 WGS84로 가공한 [sig.geojson](https://raw.githubusercontent.com/KnellBalm/kr-admin-geojson/3a859f2a45be8acf8237d9eefd9565f99cc603da/sig.geojson)을 사용했습니다. 게임용으로 좌표를 변환하고, 수원시처럼 검색 단위가 시인 곳의 구 경계를 합쳐 단순화했습니다. 게임에서만 사용하는 지도입니다.
+
+`src/data/game-map.json`은 다트 게임을 열 때만 불러옵니다. 평소 빌드에는 Python이 필요 없습니다. 경계를 갱신할 때는 위 원본을 내려받아 Python 3.12 환경에서 다음 명령을 실행합니다.
+
+~~~sh
+python -m pip install shapely==2.1.2
+python scripts/prepare-game-map.py sig.geojson ../TripMate_Backend/sql/02_ssafy_trip_dump.sql
+~~~
+
+관광지 덤프에서 사용되지 않는 구 행정구역 다섯 곳은 변환 스크립트의 `RETIRED`에 기록했습니다. 스크립트가 17개 시도, 229개 시군구의 코드 대응과 원본 및 단순화한 도형 내부의 착지점을 검사합니다. 운영 DB에 새 지역이 생겨 경계가 없으면 다트 추첨을 멈추고 다시 시도하거나 같은 후보로 룰렛을 열 수 있게 합니다.
 
 ## 여행계획 사용 방법
 

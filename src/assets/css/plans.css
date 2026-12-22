@@ -39,6 +39,7 @@
 .plan-actions button:hover { background: var(--sand); color: var(--trip); }
 .plan-actions [data-remove]:hover { color: #d0473b; }
 #planMap { height: 460px; }
+.plan-route { stroke: var(--trip); }
 .plan-marker span { display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid #fff; border-radius: 50%; background: var(--trip); color: #fff; font-size: .8rem; font-weight: 800; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
 .plan-marker.start span { background: #f08a4b; }
 .plan-marker.me span { background: #2f3542; font-size: .9rem; }

@@ -1,75 +1,151 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { recommendations } from '../data/recommendations'
 import { assetUrl } from '../utils/storage'
+import QuickSearch from '../components/home/QuickSearch.vue'
 
-const router = useRouter()
-const paused = ref(false)
-const heroIndex = ref(0)
-const current = ref(0)
-const jumps = ref([])
-const heroSlides = [{ image: 'hero-jeju.webp', label: '제주' }, { image: 'hero-seoul.webp', label: '서울' }, { image: 'hero-busan.webp', label: '부산' }]
-let touchX = null
-let heroTimer
-let recoTimer
-const offset = (index, active = current.value) => ((index - active + 8) % 6) - 2
-function showSlide(index) {
-  const next = (index + recommendations.length) % recommendations.length
-  jumps.value = recommendations.map((_, i) => Math.abs(offset(i, next) - offset(i)) > 1)
-  current.value = next
+const sections = ['홈', '지역별 관광지', '추천 여행지', '여행계획', '여행정보 공유']
+const views = [
+  { image: 'hero-hongjecheon.webp', place: '서울 홍제천 인공폭포', query: { area: 1, sigungu: 14, q: '홍제천인공폭포' }, position: '8% center' },
+  { image: 'hero-wolji.webp', place: '경주 동궁과 월지', query: { area: 35, sigungu: 2, q: '동궁과 월지' }, position: 'center top' },
+  { image: 'hero-seoul.webp', place: '서울 경복궁', query: { area: 1, sigungu: 23, q: '경복궁' } },
+  { image: 'hero-seorak.webp', place: '강원 설악산', query: { area: 32, sigungu: 5, q: '설악산' }, position: '71% center' },
+  { image: 'hero-apsan.jpg', place: '대구 앞산 해넘이전망대', query: { area: 4, sigungu: 1, q: '앞산 해넘이전망대' } },
+  { image: 'hero-ibagu.jpg', place: '부산 친환경 스카이웨이 전망대(이바구길)', query: { area: 6, sigungu: 5, q: '친환경 스카이웨이 전망대(이바구길)' }, position: '34% center' },
+]
+const gallery = ref(null)
+const chapter = ref(0)
+const onPaper = ref(false)
+const scene = ref(0)
+const stopped = ref(false)
+const pick = ref(0)
+const destination = computed(() => recommendations[pick.value])
+const photo = file => assetUrl('img/' + file)
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+let timer
+let observer
+let touchX
+
+function goTo(index) {
+  const panel = gallery.value.children[index]
+  panel.querySelector('h1, h2').focus({ preventScroll: true })
+  panel.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' })
 }
-function selectSlide(event, index) {
-  if (current.value !== index) { event.preventDefault(); showSlide(index); return }
-  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return
-  event.preventDefault()
-  router.push({ name: 'attractions', query: { area: recommendations[index].area } })
+function advance(step) {
+  scene.value = (scene.value + step + views.length) % views.length
 }
-function onSwipe(event) {
-  if (touchX === null) return
-  const delta = event.changedTouches[0].clientX - touchX
+function changePhoto(step) {
+  stopped.value = true
+  advance(step)
+}
+function changePick(step) {
+  pick.value = (pick.value + step + recommendations.length) % recommendations.length
+}
+function swipe(event) {
+  if (touchX == null) return
+  const dx = event.changedTouches[0].clientX - touchX
   touchX = null
-  if (Math.abs(delta) > 40) showSlide(current.value + (delta < 0 ? 1 : -1))
+  if (Math.abs(dx) > 45) changePick(dx < 0 ? 1 : -1)
 }
+
 onMounted(() => {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  heroTimer = setInterval(() => { if (!paused.value && !document.hidden) heroIndex.value = (heroIndex.value + 1) % 3 }, 2000)
-  recoTimer = setInterval(() => { if (!paused.value && !document.hidden) showSlide(current.value + 1) }, 4500)
+  stopped.value = reducedMotion.matches
+  timer = setInterval(() => {
+    if (chapter.value === 0 && !document.hidden && !stopped.value) advance(1)
+  }, 9500)
+  // 가운데를 지나는 장면만 표시한다. 스크롤과 키보드 이동은 브라우저에 맡긴다.
+  if ('IntersectionObserver' in window) {
+    const panels = Array.from(gallery.value.children)
+    observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.intersectionRatio < .45) continue
+        chapter.value = panels.indexOf(entry.target)
+        onPaper.value = entry.target.classList.contains('journal')
+      }
+    }, { threshold: .45 })
+    panels.forEach(panel => observer.observe(panel))
+  }
 })
-onBeforeUnmount(() => { clearInterval(heroTimer); clearInterval(recoTimer) })
+onBeforeUnmount(() => {
+  clearInterval(timer)
+  observer?.disconnect()
+})
 </script>
 
 <template>
-  <header class="hero carousel slide carousel-fade" @mouseenter="paused = true" @mouseleave="paused = false">
-    <div class="carousel-inner">
-      <div v-for="(slide, index) in heroSlides" :key="slide.image" class="carousel-item" :class="{ active: heroIndex === index }" :style="{ backgroundImage: 'url(' + assetUrl('img/' + slide.image) + ')' }"></div>
-    </div>
-    <div class="hero-caption"><p class="hero-eyebrow">TTEONABOM</p><h1>떠나봄으로 추억을 만드세요</h1><p class="hero-desc">제주의 바다부터 서울의 궁궐까지, 전국 관광지 정보를 지도 위에서 한눈에 확인하세요.</p><RouterLink to="/attractions.html" class="btn btn-ghost">MORE <i class="bi bi-arrow-right"></i></RouterLink></div>
-    <div class="carousel-indicators"><button v-for="(slide, index) in heroSlides" :key="slide.image" type="button" data-bs-target="" :class="{ active: heroIndex === index }" :aria-current="heroIndex === index" :aria-label="slide.label" @click="heroIndex = index"></button></div>
-  </header>
+  <div class="journey" :class="{ 'on-paper': onPaper }">
+    <nav aria-label="홈 섹션" class="scene-index">
+      <button v-for="(name, i) in sections" :key="name" type="button" :aria-current="chapter === i ? 'location' : undefined"
+        :aria-label="name" @click="goTo(i)"><span>{{ name }}</span></button>
+    </nav>
+    <div ref="gallery" class="scenes">
+      <header class="scene cover">
+        <div class="cover-images" aria-hidden="true">
+          <img v-for="(slide, i) in views" :key="slide.image" :src="photo(slide.image)" alt=""
+            :class="{ showing: scene === i }" :style="{ objectPosition: slide.position }" :fetchpriority="i === 0 ? 'high' : 'low'">
+        </div>
+        <div class="cover-title">
+          <h1 tabindex="-1">TripMate</h1>
+          <div class="photo-controls">
+            <RouterLink :to="{ name: 'attractions', query: views[scene].query, hash: '#results' }" @focus="stopped = true"><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ views[scene].place }}</RouterLink>
+            <button type="button" aria-label="이전 풍경" @click="changePhoto(-1)"><i class="bi bi-chevron-left"></i></button>
+            <button type="button" class="pause" :aria-label="stopped ? '풍경 자동 재생' : '풍경 일시 정지'" @click="stopped = !stopped">
+              <i :class="stopped ? 'bi bi-play-fill' : 'bi bi-pause-fill'"></i>
+            </button>
+            <button type="button" aria-label="다음 풍경" @click="changePhoto(1)"><i class="bi bi-chevron-right"></i></button>
+          </div>
+        </div>
+        <QuickSearch />
+        <button type="button" class="next-scene" aria-label="지역별 관광지 소개로 스크롤" @click="goTo(1)"><i class="bi bi-arrow-down"></i></button>
+      </header>
 
-  <section class="section">
-    <div class="container">
-      <div class="section-head"><h2 class="section-title">떠나봄과 함께하는 특별한 여행</h2><p>공공데이터로 찾고, 지도로 확인하고, 이야기로 나누세요.</p></div>
-      <div class="row g-4">
-        <div class="col-md-4"><RouterLink class="feature-card" to="/attractions.html"><div class="feature-top bg-sky"><i class="bi bi-geo-alt"></i><div><small>지도에서 한눈에</small><strong>전국 17개 시·도</strong></div></div><div class="feature-body"><h3>지역별 관광지 검색</h3><p>시·도와 시·군·구를 고르면 관광지가 지도 위에 바로 표시돼요.</p></div></RouterLink></div>
-        <div class="col-md-4"><RouterLink class="feature-card" to="/attractions.html"><div class="feature-top bg-sunset"><i class="bi bi-bar-chart"></i><div><small>관광지부터 맛집까지</small><strong>8가지 콘텐츠 유형</strong></div></div><div class="feature-body"><h3>유형별 통계 차트</h3><p>숙박·음식점·축제 등 지역의 관광 정보를 유형별로 비교해 보세요.</p></div></RouterLink></div>
-        <div class="col-md-4"><RouterLink class="feature-card" to="/board.html"><div class="feature-top bg-violet"><i class="bi bi-chat-heart"></i><div><small>나만의 여행 기록</small><strong>여행 후기 공유</strong></div></div><div class="feature-body"><h3>여행정보 공유 게시판</h3><p>다녀온 여행지의 꿀팁과 후기를 다른 여행자들과 나눠요.</p></div></RouterLink></div>
-      </div>
-    </div>
-  </section>
+      <section class="scene journal explore">
+        <div class="pick-gallery" @touchstart.passive="touchX = $event.touches[0].clientX" @touchend="swipe" @touchcancel="touchX = null">
+          <RouterLink class="pick-photo" :to="{ name: 'attractions', query: { area: destination.area } }" :aria-label="destination.title + ' 지역 관광지 보기'">
+            <img :key="destination.image" :src="photo(destination.image + '.webp')" :alt="destination.alt" loading="lazy">
+          </RouterLink>
+          <div class="pick-caption">
+            <div aria-live="polite"><strong>{{ destination.title }}</strong><p>{{ destination.description }}</p></div>
+            <div class="pick-controls">
+              <button type="button" aria-label="이전 여행지" @click="changePick(-1)"><i class="bi bi-arrow-left"></i></button>
+              <span>{{ pick + 1 }} / {{ recommendations.length }}</span>
+              <button type="button" aria-label="다음 여행지" @click="changePick(1)"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+            </div>
+          </div>
+        </div>
+        <div class="scene-copy">
+          <h2 tabindex="-1"><span class="display-type" lang="en">Explore <br>Korea</span>지역별 관광지</h2>
+          <p>궁궐을 걷는 오전부터 골목에서 만나는 저녁 한 끼까지.<br>지도에서 가고 싶은 곳을 찾아보세요.</p>
+          <RouterLink class="scene-link btn btn-primary rounded-pill" to="/attractions.html">관광지 지도 열기<i class="bi bi-arrow-right" aria-hidden="true"></i></RouterLink>
+        </div>
+      </section>
 
-  <section class="section pt-0">
-    <div class="container"><div class="section-head"><h2 class="section-title">떠나봄 추천 여행지</h2><p>이번 주말, 이런 곳은 어떠세요?</p></div></div>
-    <div class="reco" @mouseenter="paused = true" @mouseleave="paused = false">
-      <div class="reco-track" @touchstart.passive="touchX = $event.touches[0].clientX" @touchend="onSwipe">
-        <a v-for="(slide, index) in recommendations" :key="slide.image" class="reco-slide" :class="{ active: current === index, jump: jumps[index] }" :href="router.resolve({ name: 'attractions', query: { area: slide.area } }).href" :style="{ '--x': offset(index) - index }" :tabindex="current === index ? 0 : -1" @click="selectSlide($event, index)">
-          <img :src="assetUrl('img/' + slide.image + '.webp')" :alt="slide.alt" loading="lazy"><div class="reco-text"><h3>{{ slide.title }}</h3><p>{{ slide.description }}</p></div>
-        </a>
-      </div>
-      <button class="reco-nav prev" aria-label="이전 여행지" @click="showSlide(current - 1)"><i class="bi bi-chevron-left"></i></button>
-      <button class="reco-nav next" aria-label="다음 여행지" @click="showSlide(current + 1)"><i class="bi bi-chevron-right"></i></button>
+      <section class="scene landscape picks">
+        <img class="backdrop" :src="photo('hero-seoul.webp')" alt="경복궁 근정전과 앞마당">
+        <div class="scene-copy">
+          <h2 tabindex="-1"><span class="display-type" lang="en">Travel <br>Picks</span>추천 여행지</h2>
+          <p>다트와 룰렛으로 뽑아 보는 다음 여행지.<br>영상 속 여행자가 걸었던 코스도 만나보세요.</p>
+          <RouterLink class="scene-link btn btn-ghost" to="/recommend.html">추천 여행지 둘러보기<i class="bi bi-arrow-right" aria-hidden="true"></i></RouterLink>
+        </div>
+      </section>
+
+      <section class="scene journal itinerary">
+        <div class="scene-copy">
+          <h2 tabindex="-1"><span class="display-type" lang="en">Travel <br>Plans</span>여행계획</h2>
+          <p>친구를 초대해 함께 가고 싶은 장소를 담아보세요.<br>출발지를 바꿔 가며 이동 거리를 비교해 보세요.</p>
+          <RouterLink class="scene-link btn btn-primary rounded-pill" to="/plans.html">여행계획 세우기<i class="bi bi-arrow-right" aria-hidden="true"></i></RouterLink>
+        </div>
+        <img class="journal-photo" :src="photo('jeonju.webp')" alt="전주 한옥마을의 기와지붕" loading="lazy">
+      </section>
+
+      <section class="scene landscape stories">
+        <img class="backdrop" :src="photo('hero-hongjecheon.webp')" alt="서울 홍제천 인공폭포의 바위 절벽을 따라 흐르는 물줄기" loading="lazy">
+        <div class="scene-copy">
+          <h2 tabindex="-1"><span class="display-type" lang="en">Travel <br>Stories</span>여행정보 공유</h2>
+          <p>다시 가고 싶은 곳과 나만의 여행 팁을<br>다른 여행자들과 공유해 보세요.</p>
+          <RouterLink class="scene-link btn btn-ghost" to="/board.html">여행 이야기 보러 가기<i class="bi bi-arrow-right" aria-hidden="true"></i></RouterLink>
+        </div>
+      </section>
     </div>
-    <div class="reco-dots"><button v-for="(slide, index) in recommendations" :key="slide.image" type="button" :class="{ active: current === index }" :aria-label="(index + 1) + '번째 여행지'" :aria-pressed="current === index" @click="showSlide(index)"></button></div>
-  </section>
+  </div>
 </template>
