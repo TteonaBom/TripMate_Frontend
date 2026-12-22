@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import PlanInbox from '../components/plans/PlanInbox.vue'
 import PlanPeople from '../components/plans/PlanPeople.vue'
@@ -45,6 +46,12 @@ function startEditing() {
   plan.beginEditing()
   if (!state.membershipId) nextTick(() => document.getElementById('planTitle')?.focus())
 }
+// 추천 여행지 페이지에서 코스·장소를 담고 오면(?draft=1) 담은 초안으로 새 계획 편집을 바로 연다.
+onMounted(() => {
+  if (!route.query.draft) return
+  router.replace({ name: 'plans', query: {} })
+  if (!state.planId) startEditing()
+})
 function browse() {
   router.push({ name: 'attractions', query: { planId: state.planId } })
 }
