@@ -1,22 +1,16 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { recommendations } from '../data/recommendations'
 import { assetUrl } from '../utils/storage'
 
 const router = useRouter()
-import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { useAuth } from '../stores/auth'
-import { usePosts } from '../stores/posts'
-import { assetUrl } from '../utils/storage'
-
-const { user, openAuth } = useAuth()
-const { posts, createPost } = usePosts()
-const draft = reactive({ title: '', place: '', content: '' })
-const message = ref('')
-const posted = ref(false)
 const paused = ref(false)
 const heroIndex = ref(0)
+const current = ref(0)
+const jumps = ref([])
 const heroSlides = [{ image: 'hero-jeju.webp', label: '제주' }, { image: 'hero-seoul.webp', label: '서울' }, { image: 'hero-busan.webp', label: '부산' }]
+let touchX = null
 let heroTimer
 let recoTimer
 const offset = (index, active = current.value) => ((index - active + 8) % 6) - 2
@@ -37,22 +31,12 @@ function onSwipe(event) {
   touchX = null
   if (Math.abs(delta) > 40) showSlide(current.value + (delta < 0 ? 1 : -1))
 }
-function submitPost() {
-  posted.value = false
-  if (!user.value) { message.value = '로그인이 필요합니다.'; openAuth('login'); return }
-  if (!draft.title.trim() || !draft.content.trim()) { message.value = '제목과 내용을 입력해 주세요.'; return }
-  try {
-    createPost({ title: draft.title.trim(), content: (draft.place.trim() ? '📍 ' + draft.place.trim() + '\n\n' : '') + draft.content, author: user.value.id })
-    Object.assign(draft, { title: '', place: '', content: '' })
-    message.value = '게시판에 등록되었습니다.'; posted.value = true
-  } catch (error) { message.value = error.message }
-}
-watch(user, () => { if (message.value === '로그인이 필요합니다.') message.value = '' })
 onMounted(() => {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   heroTimer = setInterval(() => { if (!paused.value && !document.hidden) heroIndex.value = (heroIndex.value + 1) % 3 }, 2000)
+  recoTimer = setInterval(() => { if (!paused.value && !document.hidden) showSlide(current.value + 1) }, 4500)
 })
-onBeforeUnmount(() => clearInterval(heroTimer))
+onBeforeUnmount(() => { clearInterval(heroTimer); clearInterval(recoTimer) })
 </script>
 
 <template>
@@ -88,40 +72,4 @@ onBeforeUnmount(() => clearInterval(heroTimer))
     </div>
     <div class="reco-dots"><button v-for="(slide, index) in recommendations" :key="slide.image" type="button" :class="{ active: current === index }" :aria-label="(index + 1) + '번째 여행지'" :aria-pressed="current === index" @click="showSlide(index)"></button></div>
   </section>
-  <section class="section menu-section">
-    <div class="container position-relative">
-      <div class="section-head light"><h2 class="section-title">떠나봄 MENU</h2><p>원하는 여행 테마를 골라 바로 찾아보세요.</p></div>
-      <div class="menu-grid">
-        <RouterLink to="/attractions.html?type=12"><i class="bi bi-tree"></i><span>관광지</span></RouterLink>
-        <RouterLink to="/attractions.html?type=14"><i class="bi bi-bank"></i><span>문화시설</span></RouterLink>
-        <RouterLink to="/attractions.html?type=15"><i class="bi bi-balloon"></i><span>축제·공연</span></RouterLink>
-        <RouterLink to="/attractions.html?type=25"><i class="bi bi-signpost-split"></i><span>여행코스</span></RouterLink>
-        <RouterLink to="/attractions.html?type=28"><i class="bi bi-bicycle"></i><span>레포츠</span></RouterLink>
-        <RouterLink to="/attractions.html?type=32"><i class="bi bi-building"></i><span>숙박</span></RouterLink>
-        <RouterLink to="/attractions.html?type=38"><i class="bi bi-bag"></i><span>쇼핑</span></RouterLink>
-        <RouterLink to="/attractions.html?type=39"><i class="bi bi-cup-hot"></i><span>음식점</span></RouterLink>
-      </div>
-    </div>
-  </section>
-
-  <section class="section contact-section">
-    <div class="container">
-      <div class="section-head light"><h2 class="section-title">여행 이야기 남기기</h2><p>작성한 글은 여행정보 공유 게시판에 바로 등록돼요.</p></div>
-      <ul class="contact-info">
-        <li><i class="bi bi-person-circle"></i><span>{{ user ? user.name + '님으로 작성됩니다' : '로그인 후 작성할 수 있어요' }}</span></li>
-        <li><i class="bi bi-journal-text"></i><span>지금까지 <b>{{ posts.length }}</b>개의 여행 이야기</span></li>
-        <li><i class="bi bi-arrow-right-circle"></i><RouterLink to="/board.html">게시판 전체 보기</RouterLink></li>
-      </ul>
-      <form class="contact-form" @submit.prevent="submitPost">
-        <div class="row g-3">
-          <div class="col-md-6"><input class="form-control" id="qTitle" v-model="draft.title" placeholder="제목" aria-label="제목" required maxlength="60"></div>
-          <div class="col-md-6"><input class="form-control" id="qPlace" v-model="draft.place" placeholder="여행지 (예: 제주 성산일출봉)" aria-label="여행지" maxlength="40"></div>
-          <div class="col-12"><textarea class="form-control" id="qContent" v-model="draft.content" rows="5" placeholder="여행 이야기를 들려주세요" aria-label="내용" required></textarea></div>
-        </div>
-        <div class="text-center mt-4"><button class="btn btn-ghost">SEND <i class="bi bi-send"></i></button></div>
-        <p class="form-msg" role="status">{{ message }} <RouterLink v-if="posted" to="/board.html" class="text-white fw-bold">글 보러 가기</RouterLink></p>
-      </form>
-    </div>
-  </section>
-
 </template>
