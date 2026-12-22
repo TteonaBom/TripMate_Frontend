@@ -14,7 +14,7 @@ const busy = ref(false)
 const loading = ref(false)
 let revision = 0
 const headings = {
-  signup: ['person-plus', '회원가입', '떠나봄과 함께 여행을 기록해 보세요.'],
+  signup: ['person-plus', '회원가입', 'TripMate와 함께 여행을 기록해 보세요.'],
   login: ['box-arrow-in-right', '로그인', '다시 만나서 반가워요!'],
   password: ['key', '비밀번호 찾기', '가입한 아이디와 이메일을 입력하면 임시 비밀번호를 알려드려요.'],
   profile: ['person-gear', '회원정보', '이름, 이메일, 비밀번호를 변경할 수 있어요.'],

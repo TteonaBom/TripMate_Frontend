@@ -9,7 +9,7 @@ const credits = {
 </script>
 <template>
   <footer class="site-footer"><div class="container">
-    <p class="mb-1">COPYRIGHT © TTEONABOM. ALL RIGHTS RESERVED.</p>
+    <p class="mb-1">COPYRIGHT © TripMate. ALL RIGHTS RESERVED.</p>
     <p class="mb-0">Samsung SW AI Academy for Youth · 한국관광공사 TourAPI</p>
     <p class="credits">{{ credits[page] }}</p>
   </div></footer>

@@ -1,4 +1,4 @@
-# 떠나봄 프론트엔드
+# TripMate 프론트엔드
 
 기존 HTML/JavaScript 화면을 Vue 3의 Composition API와 단일 파일 컴포넌트(SFC)로 옮긴 여행 서비스입니다. Vite로 개발·빌드하고 Vue Router로 페이지를 전환합니다.
 

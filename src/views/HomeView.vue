@@ -44,13 +44,13 @@ onBeforeUnmount(() => { clearInterval(heroTimer); clearInterval(recoTimer) })
     <div class="carousel-inner">
       <div v-for="(slide, index) in heroSlides" :key="slide.image" class="carousel-item" :class="{ active: heroIndex === index }" :style="{ backgroundImage: 'url(' + assetUrl('img/' + slide.image) + ')' }"></div>
     </div>
-    <div class="hero-caption"><p class="hero-eyebrow">TTEONABOM</p><h1>떠나봄으로 추억을 만드세요</h1><p class="hero-desc">제주의 바다부터 서울의 궁궐까지, 전국 관광지 정보를 지도 위에서 한눈에 확인하세요.</p><RouterLink to="/attractions.html" class="btn btn-ghost">MORE <i class="bi bi-arrow-right"></i></RouterLink></div>
+    <div class="hero-caption"><p class="hero-eyebrow">TripMate</p><h1>TripMate로 추억을 만드세요</h1><p class="hero-desc">제주의 바다부터 서울의 궁궐까지, 전국 관광지 정보를 지도 위에서 한눈에 확인하세요.</p><RouterLink to="/attractions.html" class="btn btn-ghost">MORE <i class="bi bi-arrow-right"></i></RouterLink></div>
     <div class="carousel-indicators"><button v-for="(slide, index) in heroSlides" :key="slide.image" type="button" data-bs-target="" :class="{ active: heroIndex === index }" :aria-current="heroIndex === index" :aria-label="slide.label" @click="heroIndex = index"></button></div>
   </header>
 
   <section class="section">
     <div class="container">
-      <div class="section-head"><h2 class="section-title">떠나봄과 함께하는 특별한 여행</h2><p>공공데이터로 찾고, 지도로 확인하고, 이야기로 나누세요.</p></div>
+      <div class="section-head"><h2 class="section-title">TripMate와 함께하는 특별한 여행</h2><p>공공데이터로 찾고, 지도로 확인하고, 이야기로 나누세요.</p></div>
       <div class="row g-4">
         <div class="col-md-4"><RouterLink class="feature-card" to="/attractions.html"><div class="feature-top bg-sky"><i class="bi bi-geo-alt"></i><div><small>지도에서 한눈에</small><strong>전국 17개 시·도</strong></div></div><div class="feature-body"><h3>지역별 관광지 검색</h3><p>시·도와 시·군·구를 고르면 관광지가 지도 위에 바로 표시돼요.</p></div></RouterLink></div>
         <div class="col-md-4"><RouterLink class="feature-card" to="/attractions.html"><div class="feature-top bg-sunset"><i class="bi bi-bar-chart"></i><div><small>관광지부터 맛집까지</small><strong>8가지 콘텐츠 유형</strong></div></div><div class="feature-body"><h3>유형별 통계 차트</h3><p>숙박·음식점·축제 등 지역의 관광 정보를 유형별로 비교해 보세요.</p></div></RouterLink></div>
@@ -60,7 +60,7 @@ onBeforeUnmount(() => { clearInterval(heroTimer); clearInterval(recoTimer) })
   </section>
 
   <section class="section pt-0">
-    <div class="container"><div class="section-head"><h2 class="section-title">떠나봄 추천 여행지</h2><p>이번 주말, 이런 곳은 어떠세요?</p></div></div>
+    <div class="container"><div class="section-head"><h2 class="section-title">TripMate 추천 여행지</h2><p>이번 주말, 이런 곳은 어떠세요?</p></div></div>
     <div class="reco" @mouseenter="paused = true" @mouseleave="paused = false">
       <div class="reco-track" @touchstart.passive="touchX = $event.touches[0].clientX" @touchend="onSwipe">
         <a v-for="(slide, index) in recommendations" :key="slide.image" class="reco-slide" :class="{ active: current === index, jump: jumps[index] }" :href="router.resolve({ name: 'attractions', query: { area: slide.area } }).href" :style="{ '--x': offset(index) - index }" :tabindex="current === index ? 0 : -1" @click="selectSlide($event, index)">

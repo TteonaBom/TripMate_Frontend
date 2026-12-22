@@ -60,7 +60,7 @@ it('홈에서 추천 카드를 먼저 선택하고 글쓰기 폼 없이 게시�
   await router.push('/'); await router.isReady()
   await mount(HomeView, { plugins: [router] })
   expect(Array.from(document.querySelectorAll('.section-title'), title => title.textContent))
-    .toEqual(['떠나봄과 함께하는 특별한 여행', '떠나봄 추천 여행지'])
+    .toEqual(['TripMate와 함께하는 특별한 여행', 'TripMate 추천 여행지'])
   document.querySelectorAll('.reco-slide')[1].click(); await settle()
   expect(router.currentRoute.value.path).toBe('/')
   expect(document.querySelectorAll('.reco-slide')[1].classList.contains('active')).toBe(true)
