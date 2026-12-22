@@ -36,6 +36,27 @@ body:has(.journey) .site-footer { scroll-snap-align: end; }
 .photo-controls button, .pick-controls button { display: grid; place-items: center; width: 36px; height: 40px; font-size: 1rem; }
 .photo-controls button:hover, .pick-controls button:hover { opacity: .7; }
 .photo-controls :is(.bi-play-fill,.bi-pause-fill) { font-size: 1.25rem; }
+.quick-search {
+  display: grid; grid-template-columns: 1fr 1fr 1.38fr minmax(10rem, 15%); align-items: center;
+  padding: 1rem; background: #fff; border-radius: .9rem; color: var(--ink); box-shadow: 0 14px 40px rgba(30, 40, 90, .14);
+}
+.quick-search label {
+  display: grid; grid-template-columns: auto minmax(0,1fr); gap: .25rem .85rem; align-items: center;
+  padding-inline: clamp(.9rem, 2vw, 2.8rem); cursor: pointer; min-width: 0;
+}
+.quick-search label + label { border-left: 1px solid #e5e7eb; }
+.quick-search label i { align-self: start; grid-row: span 2; line-height: 1.35; color: var(--trip); font-size: 1.1rem; }
+.quick-search label span { font-size: .9rem; font-weight: 700; }
+.quick-search :is(select,input) {
+  display: block; width: 100%; padding: 0; font-size: .85rem; border: 0; background: none;
+  color: #555; border-radius: 0; min-height: 1.4rem; cursor: inherit; text-overflow: ellipsis;
+}
+.quick-search input { cursor: text; }
+.quick-search input::placeholder { color: #6c7483; }
+.quick-search select:disabled { opacity: 1; color: #6c7483; cursor: default; }
+.quick-search label:focus-within { color: var(--trip); }
+.quick-search .btn { display: flex; align-items: center; justify-content: center; gap: 1rem; font-size: .96rem; font-weight: 600; min-height: 3.7rem; border-radius: .5rem; }
+.quick-search .btn i { font-size: 1.18rem; }
 .next-scene { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); width: 44px; height: 46px; font-size: 1.55rem; }
 
 /* 전면 풍경과 사진첩 */
@@ -74,6 +95,9 @@ body:has(.journey) .site-footer { scroll-snap-align: end; }
 @keyframes focus-photo { from { opacity: .45; transform: scale(1.025); } }
 @media (max-width: 1050px) {
   .scene-index span { display: none; }
+  .quick-search { grid-template-columns: 1fr 1fr 1.35fr 8.3rem; }
+  .quick-search label { column-gap: .55rem; padding-inline: .85rem; }
+  .quick-search .btn { gap: .6rem; }
   .pick-caption { flex-wrap: wrap; gap: .4rem; }
   .journal { grid-template-columns: 1fr 1fr; padding-inline: 7vw; gap: 5vw; }
   .stories { padding-right: 10vw; }
@@ -88,6 +112,12 @@ body:has(.journey) .site-footer { scroll-snap-align: end; }
   .photo-controls { font-size: .85rem; gap: 0; }
   .photo-controls button { width: 34px; }
   .photo-controls a { margin-right: .6rem; }
+  .quick-search { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: .8rem; row-gap: .75rem; }
+  .quick-search label { padding-inline: .35rem; column-gap: .4rem; row-gap: .1rem; }
+  .quick-search label:nth-child(2) { padding-left: .8rem; }
+  .quick-search label:nth-child(3) { grid-column: 1 / -1; border: 0; border-top: 1px solid #e5e7eb; padding-top: .7rem; }
+  .quick-search label span, .quick-search label i { font-size: .84rem; }
+  .quick-search .btn { grid-column: 1 / -1; min-height: 2.9rem; font-size: .91rem; }
   .landscape, .journal { padding: 6.5rem 7vw 5.4rem; }
   .landscape { align-items: flex-start; justify-content: flex-end; }
   .landscape::after { background: linear-gradient(180deg, rgba(0, 0, 0, .25), rgba(0, 0, 0, .6)); }
@@ -103,6 +133,8 @@ body:has(.journey) .site-footer { scroll-snap-align: end; }
   .journal .display-type br { display: none; }
 }
 @media (max-width: 380px) {
+  .quick-search label:nth-child(-n+2) { padding-inline: .2rem; column-gap: .3rem; }
+  .quick-search label:nth-child(2) { padding-left: .5rem; }
   /* 가운데 스크롤 버튼이 가려지지 않도록 홈에서만 도우미를 축소한다. */
   body:has(.journey) .ai-fab { width: 46px; height: 46px; padding: 0; justify-content: center; font-size: 1.15rem; }
   body:has(.journey) .ai-fab span { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

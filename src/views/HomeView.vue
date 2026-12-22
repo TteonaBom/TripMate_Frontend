@@ -2,6 +2,7 @@
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { recommendations } from '../data/recommendations'
 import { assetUrl } from '../utils/storage'
+import QuickSearch from '../components/home/QuickSearch.vue'
 
 const sections = ['홈', '지역별 관광지', '추천 여행지', '여행계획', '여행정보 공유']
 const views = [
@@ -92,6 +93,7 @@ onBeforeUnmount(() => {
             <button type="button" aria-label="다음 풍경" @click="changePhoto(1)"><i class="bi bi-chevron-right"></i></button>
           </div>
         </div>
+        <QuickSearch />
         <button type="button" class="next-scene" aria-label="지역별 관광지 소개로 스크롤" @click="goTo(1)"><i class="bi bi-arrow-down"></i></button>
       </header>
 
