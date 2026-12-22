@@ -3,6 +3,7 @@
 // - MinHeap          : 최소 힙(우선순위 큐) → 가까운 순 정렬
 // - solveRoute       : 여행 경로 순서 최적화(TSP, 출발지 고정·도착지 자유)
 //                      12곳 이하 비트마스크 DP(정확), 그보다 많으면 최근접 이웃 + 2-opt(근사)
+// - solveRouteFrom   : 내 위치에서 출발(내 위치를 출발지로 넣고 solveRoute → 모든 장소 순서를 최단으로)
 // - mergeSort        : 병합 정렬(안정 정렬) → 게시판 정렬
 
 const EARTH_RADIUS_KM = 6371;
@@ -109,12 +110,23 @@ function improveBy2Opt(order, dist) {
 const EXACT_LIMIT = 12; // 2¹²·12² ≈ 59만 번 연산까지는 브라우저에서 즉시 계산됨
 
 // points: [{ lat, lng }], start: 출발지 인덱스 → { order, distance, method }
-export function solveRoute(points, start = 0) {
+// exactLimit: 정확히 계산할 최대 지점 수(내 위치를 출발지로 더할 때는 장소 12곳 + 1)
+export function solveRoute(points, start = 0, exactLimit = EXACT_LIMIT) {
   if (points.length <= 2) { const order = points.map((_, i) => i); if (points.length === 2 && start === 1) order.reverse(); return { order, distance: points.length === 2 ? haversine(points[0], points[1]) : 0, method: 'trivial' }; }
   const dist = points.map(a => points.map(b => haversine(a, b))); // 거리 행렬
-  const exact = points.length <= EXACT_LIMIT;
+  const exact = points.length <= exactLimit;
   const order = exact ? routeByBitmaskDP(dist, start) : improveBy2Opt(routeByNearestNeighbor(dist, start), dist);
   return { order, distance: pathLength(order, dist), method: exact ? 'bitmask-dp' : 'nearest-neighbor+2opt' };
+}
+
+// 내 위치에서 출발: 내 위치를 0번 출발지로 넣고 장소 전체의 최단 순서를 구한다.
+// 가장 가까운 장소부터 가면 되돌아오는 길이 생길 수 있어서, 첫 장소도 함께 고른다.
+// origin: { lat, lng } → { order(장소 인덱스), distance(내 위치 → 첫 장소 포함), toFirst(내 위치 → 첫 장소), method }
+export function solveRouteFrom(origin, points) {
+  if (!points.length) return { order: [], distance: 0, toFirst: 0, method: 'trivial' };
+  const route = solveRoute([origin, ...points], 0, EXACT_LIMIT + 1);
+  const order = route.order.slice(1).map(i => i - 1);
+  return { ...route, order, toFirst: haversine(origin, points[order[0]]) };
 }
 
 // 병합 정렬: 반으로 나눠 각각 정렬한 뒤 합친다. O(n log n), 같은 값은 원래 순서 유지(안정 정렬)
