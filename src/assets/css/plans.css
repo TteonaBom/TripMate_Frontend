@@ -41,6 +41,7 @@
 #planMap { height: 460px; }
 .plan-marker span { display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid #fff; border-radius: 50%; background: var(--trip); color: #fff; font-size: .8rem; font-weight: 800; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
 .plan-marker.start span { background: #f08a4b; }
+.plan-marker.me span { background: #2f3542; font-size: .9rem; }
 
 /* F104 계획 정보 입력 폼 */
 .plan-panel { margin-bottom: 2.25rem; padding: 1.75rem 2rem; border-radius: .9rem; background: #fff; box-shadow: 0 14px 40px rgba(30, 40, 90, .12); }
@@ -58,6 +59,11 @@
 .plan-msg.error { color: #d0473b; }
 .plan-optimize { margin-left: auto; padding: .25rem .8rem; border: 0; border-radius: 999px; background: #fff; color: var(--trip); font-size: .8rem; font-weight: 800; }
 .plan-optimize i { margin-right: .3rem; }
+.plan-locate-row { flex-basis: 100%; }
+.plan-locate { padding: .3rem .85rem; border: 1px solid rgba(255, 255, 255, .7); border-radius: 999px; background: transparent; color: #fff; font-size: .82rem; font-weight: 700; }
+.plan-locate[aria-pressed="true"] { border-color: #fff; background: #fff; color: var(--trip); }
+.plan-locate:disabled { opacity: .7; }
+.plan-locate i { margin-right: .35rem; }
 .plan-hint { margin-left: .4rem; color: #aaa; font-size: .75rem; font-weight: 400; }
 /* 드래그 앤 드롭: 끄는 중인 항목은 흐리게, 놓을 위치는 위쪽 선으로 표시 */
 .plan-item[draggable="true"] { cursor: grab; }

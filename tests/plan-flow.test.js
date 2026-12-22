@@ -216,3 +216,59 @@ it('두 장소의 거리가 같아도 출발지를 바꿀 수 있고 취소하�
   expect(document.querySelector('.plan-item strong').textContent).toBe('광안리')
   expect(document.querySelector('.plan-start-here, .plan-departure')).toBeNull()
 })
+
+it('내 위치에서 출발을 켜면 내 위치부터 최단 경로를 계산하고, 최단 경로로 보기는 저장 없이 순서만 보여 준다', async () => {
+  const stops = [35.03, 35, 35.1, 35.06].map((latitude, i) => ({ attractionNo: i + 1, title: '장소' + (i + 1), latitude, longitude: 129 }))
+  plans.push({ planId: 14, title: '바다 여행', startDate: '2027-03-01', endDate: '2027-03-03', places: stops })
+  const getCurrentPosition = vi.fn(success => success({ coords: { latitude: 35.12, longitude: 129 } }))
+  Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition } })
+  try {
+    const order = () => [...document.querySelectorAll('.plan-item strong')].map(el => el.textContent)
+    const stats = () => [...document.querySelectorAll('.plan-stat strong')].map(el => el.firstChild.textContent.trim())
+    await setup('/plans.html?planId=14')
+    expect(stats().slice(0, 2)).toEqual(['19km', '14km'])
+    expect(getCurrentPosition).not.toHaveBeenCalled() // 버튼을 누르기 전에는 위치를 묻지 않는다
+    await click('내 위치에서 출발')
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('.plan-locate').getAttribute('aria-pressed')).toBe('true')
+    // 지금 순서: 내 위치(35.12) → 장소1 → 2 → 3 → 4 / 최단: 내 위치 → 장소3 → 4 → 1 → 2
+    expect(stats().slice(0, 2)).toEqual(['29km', '13km'])
+    expect(document.querySelector('.plan-departure strong').textContent).toBe('내 위치')
+    expect(document.querySelector('.plan-departure small').textContent).toBe('지금 순서의 첫 장소 장소1까지 10km')
+    expect(document.querySelector('.plan-item .place-addr').textContent).toBe('내 위치에서 10km')
+    expect(document.querySelector('.plan-summary [role="status"]').textContent).toBe('내 위치에서 출발하는 최단 경로예요. 첫 장소는 장소3(2.2km)예요.')
+    // 최단 경로로 보기: 방문 순서·출발지 안내만 바뀌고 서버에는 저장하지 않는다
+    await click('최단 경로로 보기')
+    expect(order()).toEqual(['장소3', '장소4', '장소1', '장소2'])
+    expect(document.querySelector('.plan-departure small').textContent).toBe('최단 경로의 첫 장소 장소3까지 2.2km')
+    expect(document.querySelector('.plan-item .place-addr').textContent).toBe('내 위치에서 2.2km')
+    expect(document.querySelector('.list-card-head .plan-hint').textContent).toBe('최단 경로로 보는 중')
+    expect(fetch.mock.calls.some(([, options]) => options.method === 'PUT')).toBe(false)
+    await click('원래 순서로 보기')
+    expect(order()).toEqual(['장소1', '장소2', '장소3', '장소4'])
+    await click('최단 경로로 보기')
+    await click('수정하기') // 수정하기를 누르면 저장된 순서로 돌아가고, 최단 순서로 바꾸기로 적용한다
+    expect(order()).toEqual(['장소1', '장소2', '장소3', '장소4'])
+    await click('최단 순서로 바꾸기')
+    expect(order()).toEqual(['장소3', '장소4', '장소1', '장소2'])
+    expect(stats().slice(0, 2)).toEqual(['13km', '13km'])
+    await click('변경사항 저장')
+    expect(plans.at(-1).attractionNos).toEqual([3, 4, 1, 2]) // 내 위치는 저장하지 않는다
+    await click('내 위치에서 출발')
+    expect(document.querySelector('.plan-locate').getAttribute('aria-pressed')).toBe('false')
+    expect(document.querySelector('.plan-departure strong').textContent).toBe('장소3')
+    expect(stats().slice(0, 2)).toEqual(['11km', '11km'])
+  } finally { delete navigator.geolocation }
+})
+
+it('위치 권한을 거부하면 안내하고 지금 출발지로 계산한다', async () => {
+  plans.push({ planId: 15, title: '부산', startDate: '2027-03-01', endDate: '2027-03-03', places: [{ ...place, attractionNo: 21 }, { ...place, title: '광안리', latitude: 35.1, attractionNo: 22 }] })
+  Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: (success, fail) => fail({ code: 1 }) } })
+  try {
+    await setup('/plans.html?planId=15')
+    await click('내 위치에서 출발')
+    expect(document.querySelector('.plan-locate').getAttribute('aria-pressed')).toBe('false')
+    expect(document.querySelector('.plan-summary [role="status"]').textContent).toBe('위치 권한을 허용해야 내 위치에서 출발할 수 있어요.')
+    expect(document.querySelector('.plan-departure strong').textContent).toBe('해운대')
+  } finally { delete navigator.geolocation }
+})
