@@ -4,7 +4,7 @@ import { useAuth } from '../stores/auth'
 import { request } from '../services/api'
 import { load, remove as removeStorage, save } from '../utils/storage'
 import { hasCoordinates } from '../data/attractions'
-import { PLAN_LIMIT, createPlan, emptyFields, listPlans, planPayload } from '../services/plans'
+import { PLAN_LIMIT, appendPlace, createPlan, emptyFields, listPlans, planPayload } from '../services/plans'
 import { haversine, solveRoute } from '../utils/algorithms'
 
 export const emptyPlan = () => ({ planId: null, membershipId: null, role: null, versions: null, ...emptyFields(), items: [], savedOrder: null, dirty: false })
@@ -104,6 +104,36 @@ export function useTripPlan(initialId) {
       state.items = items
     })
   }
+  // AI 추천 '+ 담기': 방문 순서 맨 뒤에 넣는다.
+  // - 저장 전 새 계획(실시간 편집 아님)을 수정 중이면 화면의 목록에만 넣고, 저장은 사용자가 한다.
+  // - 저장된 계획은 담기 API 로 서버에 바로 담는다. 실시간 편집 중에는 서버가 새 장소 추가를 받지 않으므로
+  //   (순서 변경·삭제만 가능) 같은 담기 API 를 쓰고, 서버가 보내는 COURSE_CHANGED 로 화면이 새로 고쳐진다.
+  async function add(item) {
+    if (busy.value || state.items.some(existing => existing.no === item.no)) return
+    if (state.items.length >= PLAN_LIMIT) { setMessage('장소는 최대 ' + PLAN_LIMIT + '곳까지 담을 수 있어요.', 'error'); return }
+    if (editing.value && !live.active) { state.items = [...state.items, item]; return }
+    if (!state.planId) return
+    if (live.active) {
+      try {
+        await appendPlace(state.planId, item.no, { membershipId: state.membershipId, versions: live.versions })
+        await live.refresh()
+      } catch (error) {
+        if (disposed) return
+        if (error.status === 404) return leavePlan(error.message)
+        live.warning = error.status === 409 ? error.message : '장소를 담지 못했어요. ' + error.message
+      }
+      return
+    }
+    const token = ++revision; busy.value = true
+    try {
+      const result = await appendPlace(state.planId, item.no, state)
+      if (!disposed && token === revision) show(fromServer(result), item.title + ' 담았어요.', 'ok')
+    } catch (error) {
+      if (disposed || token !== revision) return
+      if (error.status === 404 && state.membershipId) return leavePlan(error.message)
+      onError(error)
+    } finally { if (token === revision) busy.value = false }
+  }
   const confirmDiscard = () => !state.dirty || window.confirm('저장하지 않은 변경 사항이 사라져요. 계속할까요?')
   async function loadList() {
     const token = ++listRevision
@@ -184,7 +214,7 @@ export function useTripPlan(initialId) {
   onScopeDispose(() => { disposed = true; revision++; listRevision++ })
   return {
     state, plans, live, liveDirty, leavePlan, loadList, loadingList, editing, beginEditing, cancelEditing, message, messageKind, busy, plannedNos, currentDistance, optimized, savings,
-    routable, remove, move, selectPlan, savePlan, deletePlan,
+    routable, add, remove, move, selectPlan, savePlan, deletePlan,
     optimize: () => { if (editing.value && !busy.value) return changeCourse(() => { state.items = optimized.value.order.map(i => state.items[i]) }) },
     clear: () => { if (editing.value && !busy.value && window.confirm('담은 장소를 모두 비울까요?')) return changeCourse(() => { state.items = [] }) },
   }
