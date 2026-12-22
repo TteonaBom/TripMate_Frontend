@@ -162,7 +162,7 @@ onBeforeUnmount(() => { disposed = true; revision++ })
       <p v-if="filterError" class="text-danger mb-0" role="alert">{{ filterError }} <button type="button" class="btn btn-link p-0" @click="initializeAreas(); synchronize()">다시 시도</button></p>
     </div>
   </section></div>
-  <section class="section pt-5"><div class="container">
+  <section id="results" class="section pt-5"><div class="container">
     <div class="section-head"><h2 class="section-title">지도에서 보는 관광지</h2><p>{{ summary }}</p></div>
     <div class="row g-4">
       <div class="col-lg-8"><AttractionMap ref="mapView" :places="places" :selected-no="selectedNo" :origin="origin" @focus="focus($event, true)" @detail="detail = $event" @add-to-plan="choosePlan" /></div>

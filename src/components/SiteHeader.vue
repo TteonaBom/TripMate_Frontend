@@ -15,7 +15,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 </script>
 
 <template>
-  <nav class="navbar navbar-expand-md fixed-top navbar-overlay" :class="{ scrolled }" aria-label="주 메뉴">
+  <nav class="navbar navbar-expand-md fixed-top navbar-overlay" :class="{ scrolled }" aria-label="주 메뉴" @keydown.esc="expanded = false">
     <div class="container">
       <RouterLink class="navbar-brand" to="/">TripMate</RouterLink>
       <button type="button" class="navbar-toggler" aria-controls="nav" :aria-expanded="expanded" aria-label="메뉴" @click="expanded = !expanded"><span class="navbar-toggler-icon"></span></button>
