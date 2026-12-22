@@ -7,6 +7,8 @@ import PlanFields from '../components/plans/PlanFields.vue'
 import PlanList from '../components/plans/PlanList.vue'
 import { planPeriod } from '../services/plans'
 import PlanMap from '../components/plans/PlanMap.vue'
+import PlanAiNext from '../components/plans/PlanAiNext.vue'
+import { toPlanItem } from '../services/aiRecommend'
 import { useTripPlan } from '../composables/useTripPlan'
 import { useAuth } from '../stores/auth'
 import { formatKm, hasCoordinates } from '../data/attractions'
@@ -32,6 +34,14 @@ const dragging = ref(null)
 const visitList = ref(null)
 const dropIndex = ref(null)
 const dropAfter = ref(false)
+// AI 추천 다음 장소의 기준: 방문 순서에서 이름을 누른 장소. 고르지 않았으면 마지막 장소.
+const aiBaseNo = ref(null)
+const aiBase = computed(() => state.items.find(item => item.no === aiBaseNo.value) || shownItems.value.at(-1) || null)
+function addRecommended(place) {
+  // 담은 장소가 마지막이 되어도 기준이 그쪽으로 넘어가지 않게, 담기 전 기준을 고정한다.
+  aiBaseNo.value = aiBase.value?.no ?? null
+  return plan.add(toPlanItem(place))
+}
 
 watch(() => [state.planId, editing.value], () => { previewShortest.value = false })
 watch(() => state.planId, id => {
@@ -208,10 +218,10 @@ function drop(event, index) {
       <div class="col-lg-5"><div class="list-card plan-card">
         <div class="list-card-head"><strong>방문 순서 <small v-if="editing" class="plan-hint">끌어서 순서 변경</small><small v-else-if="previewing" class="plan-hint">최단 경로로 보는 중</small></strong><span>{{ state.items.length }}곳<button v-if="editing" type="button" class="plan-clear" :disabled="courseBusy" @click="plan.clear">비우기</button></span></div>
         <ol ref="visitList" class="plan-list">
-          <li v-for="(item, index) in shownItems" :key="item.no" class="plan-item" :tabindex="index === 0 ? -1 : undefined" :draggable="editing && !courseBusy" :class="{ dragging: dragging === index, 'drop-before': dropIndex === index && !dropAfter, 'drop-after': dropIndex === index && dropAfter }" @dragstart="dragStart($event, index)" @dragover="dragOver($event, index)" @drop="drop($event, index)" @dragend="endDrag">
+          <li v-for="(item, index) in shownItems" :key="item.no" class="plan-item" :tabindex="index === 0 ? -1 : undefined" :draggable="editing && !courseBusy" :class="{ 'ai-base': aiBase?.no === item.no, dragging: dragging === index, 'drop-before': dropIndex === index && !dropAfter, 'drop-after': dropIndex === index && dropAfter }" @dragstart="dragStart($event, index)" @dragover="dragOver($event, index)" @drop="drop($event, index)" @dragend="endDrag">
             <i v-if="editing" class="bi bi-grip-vertical plan-grip" aria-hidden="true"></i><span class="plan-no" :class="{ start: index === 0 }">{{ index ? index + 1 : '출발' }}</span>
             <span class="place-info">
-              <strong>{{ item.title }}</strong>
+              <strong><button type="button" class="plan-pick" :aria-pressed="aiBase?.no === item.no" :title="item.title + ' 다음 장소 AI 추천 보기'" @click="aiBaseNo = item.no">{{ item.title }}</button></strong><span v-if="aiBase?.no === item.no" class="plan-ai-mark">AI 추천 기준</span>
               <span class="place-addr">{{ leg(item, index) }}</span>
               <button v-if="editing && index > 0" type="button" class="plan-start-here" :disabled="courseBusy"
                 :aria-label="item.title + '에서 출발'" @click="setDeparture(index)">
@@ -224,5 +234,7 @@ function drop(event, index) {
       </div></div>
       <div class="col-lg-7"><PlanMap :items="shownItems" :origin="myLocation" /></div>
     </div>
+    <PlanAiNext v-if="state.items.length" :base="aiBase" :items="state.items" :user="user" :disabled="editing ? courseBusy : busy"
+      @add="addRecommended" @login="openAuth('login')" />
   </div></section>
 </template>

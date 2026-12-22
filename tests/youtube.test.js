@@ -165,7 +165,7 @@ it('로그인하면 현재 탭 분류로 영상 코스를 추가한다', async (
   expect(document.querySelectorAll('.course-card')).toHaveLength(1)
 })
 
-it('관리자는 채널을 등록하고 최근 영상을 한꺼번에 수집한다', async () => {
+it('관리자는 채널을 등록하고 새 영상을 한꺼번에 수집한다', async () => {
   localStorage.setItem('session', JSON.stringify({ id: 'admin', name: '관리자', role: 'ADMIN' }))
   let channels = []
   let items = []
@@ -178,7 +178,7 @@ it('관리자는 채널을 등록하고 최근 영상을 한꺼번에 수집한�
     if (text === 'api/youtube-channels') return jsonResponse(channels)
     if (text.startsWith('api/youtube-channels/UCkwak/collect')) {
       items = [course]; channels[0].courseCount = 1
-      return jsonResponse({ channelId: 'UCkwak', title: '곽튜브', checked: 20, alreadyCollected: 0, saved: 1, skipped: 18, failed: 1, stoppedReason: null })
+      return jsonResponse({ channelId: 'UCkwak', title: '곽튜브', checked: 20, alreadyCollected: 30, saved: 1, skipped: 18, overseas: 7, failed: 1, stoppedReason: null })
     }
     if (text.includes('/channels')) return jsonResponse(items.length ? [kwak] : [])
     return page(items)
@@ -192,9 +192,9 @@ it('관리자는 채널을 등록하고 최근 영상을 한꺼번에 수집한�
   expect(JSON.parse(post[1].body)).toEqual({ channel: 'https://www.youtube.com/@kwaktube', category: 'YOUTUBER' })
   expect(document.querySelector('.channel-admin-list').textContent).toContain('곽튜브')
 
-  await click('최근 영상 수집'); await settle()
+  await click('새 영상 수집'); await settle()
   expect(fetch.mock.calls.some(([url, options]) => path(url) === 'api/youtube-channels/UCkwak/collect?max=20&refresh=false' && options?.method === 'POST')).toBe(true)
-  expect(document.querySelector('.channel-admin-msg').textContent).toBe('곽튜브: 최근 영상 20개 중 1개 코스 저장, 장소 부족(해외 영상 등) 18개, 실패 1개')
+  expect(document.querySelector('.channel-admin-msg').textContent).toBe('곽튜브: 새 영상 20개 중 1개 코스 저장, 이미 확인 30개, 해외 여행 7개, 장소 부족 18개, 실패 1개')
   expect(document.querySelectorAll('.course-card')).toHaveLength(1)
   expect(document.querySelector('.channel-admin-list').textContent).toContain('코스 1개')
 })
