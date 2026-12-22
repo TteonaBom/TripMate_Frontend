@@ -7,6 +7,8 @@ import PlanFields from '../components/plans/PlanFields.vue'
 import PlanList from '../components/plans/PlanList.vue'
 import { planPeriod } from '../services/plans'
 import PlanMap from '../components/plans/PlanMap.vue'
+import PlanAiNext from '../components/plans/PlanAiNext.vue'
+import { toPlanItem } from '../services/aiRecommend'
 import { useTripPlan } from '../composables/useTripPlan'
 import { useAuth } from '../stores/auth'
 import { formatKm, hasCoordinates } from '../data/attractions'
@@ -18,6 +20,13 @@ const router = useRouter()
 const { user, openAuth } = useAuth()
 const plan = useTripPlan(Number(route.query.planId))
 const { state, plans, loadingList, editing, message, messageKind, busy, currentDistance, optimized, savings, routable } = plan
+const { myLocation, locating, locationError } = plan
+// '최단 경로로 보기': 보기 화면에서 방문 순서·지도를 최단 순서로 보여 준다. 저장된 순서는 바꾸지 않는다.
+const previewShortest = ref(false)
+const previewing = computed(() => previewShortest.value && !editing.value && optimized.value.order.length === state.items.length)
+const shownItems = computed(() => previewing.value ? optimized.value.order.map(i => state.items[i]) : state.items)
+// 내 위치 → 화면에 보이는 순서의 첫 장소
+const fromMe = computed(() => myLocation.value && shownItems.value.length ? haversine(myLocation.value, shownItems.value[0]) : 0)
 const { live, liveDirty } = plan
 const courseLock = computed(() => live.locks.COURSE && !live.mine.COURSE ? live.locks.COURSE : null)
 const courseBusy = computed(() => busy.value || (live.active && (!live.ready || !!courseLock.value)))
@@ -25,7 +34,16 @@ const dragging = ref(null)
 const visitList = ref(null)
 const dropIndex = ref(null)
 const dropAfter = ref(false)
+// AI 추천 다음 장소의 기준: 방문 순서에서 이름을 누른 장소. 고르지 않았으면 마지막 장소.
+const aiBaseNo = ref(null)
+const aiBase = computed(() => state.items.find(item => item.no === aiBaseNo.value) || shownItems.value.at(-1) || null)
+function addRecommended(place) {
+  // 담은 장소가 마지막이 되어도 기준이 그쪽으로 넘어가지 않게, 담기 전 기준을 고정한다.
+  aiBaseNo.value = aiBase.value?.no ?? null
+  return plan.add(toPlanItem(place))
+}
 
+watch(() => [state.planId, editing.value], () => { previewShortest.value = false })
 watch(() => state.planId, id => {
   if (Number(route.query.planId) !== id) router.replace({ name: 'plans', query: id ? { planId: id } : {} })
 })
@@ -65,8 +83,10 @@ async function setDeparture(index) {
 }
 function leg(item, index) {
   if (!hasCoordinates(item)) return '위치 정보 없음'
-  if (!index || !hasCoordinates(state.items[index - 1])) return item.addr || (index ? '' : '출발지')
-  return '이전 장소에서 ' + formatKm(haversine(state.items[index - 1], item))
+  if (!index && myLocation.value) return '내 위치에서 ' + formatKm(fromMe.value)
+  const before = shownItems.value[index - 1]
+  if (!index || !hasCoordinates(before)) return item.addr || (index ? '' : '출발지')
+  return '이전 장소에서 ' + formatKm(haversine(before, item))
 }
 function dragStart(event, index) {
   if (!editing.value || courseBusy.value) { event.preventDefault(); return }
@@ -172,26 +192,36 @@ function drop(event, index) {
     </div>
     <p v-if="state.items.length > 1" class="plan-departure">
       <span><i class="bi bi-flag-fill" aria-hidden="true"></i>출발지</span>
-      <strong aria-live="polite">{{ state.items[0].title }}</strong>
-      <small>{{ editing ? '방문 순서에서 원하는 장소의 ‘여기서 출발’을 눌러 보세요.' : '수정하기에서 출발지를 바꿀 수 있어요.' }}</small>
+      <strong aria-live="polite">{{ myLocation ? '내 위치' : shownItems[0].title }}</strong>
+      <small v-if="myLocation">{{ previewing ? '최단 경로' : '지금 순서' }}의 첫 장소 {{ shownItems[0].title }}까지 {{ formatKm(fromMe) }}</small>
+      <small v-else>{{ editing ? '방문 순서에서 원하는 장소의 ‘여기서 출발’을 눌러 보세요.' : '수정하기에서 출발지를 바꿀 수 있어요.' }}</small>
     </p>
     <p v-if="!routable" class="text-secondary">위치 정보가 없는 장소는 지도에 표시되지 않아요. 모든 장소에 좌표가 있어야 최단 경로를 계산할 수 있어요.</p>
     <div v-if="state.items.length >= 2 && routable" class="plan-summary">
+      <div class="plan-locate-row"><button type="button" class="plan-locate" :aria-pressed="!!myLocation" :disabled="locating" @click="plan.toggleMyLocation">
+        <i class="bi" :class="myLocation ? 'bi-check-circle-fill' : 'bi-crosshair'" aria-hidden="true"></i>{{ locating ? '내 위치 확인 중…' : '내 위치에서 출발' }}
+      </button></div>
       <div class="plan-stat"><span>지금 순서로 가면</span><strong>{{ formatKm(currentDistance) }}</strong></div>
       <div class="plan-stat"><span>최단 경로</span><strong>{{ formatKm(optimized.distance) }}</strong></div>
       <div class="plan-stat highlight"><span>줄일 수 있는 거리</span><strong>{{ formatKm(savings) }} <small>({{ currentDistance > 0 ? Math.round(savings / currentDistance * 100) : 0 }}%)</small></strong></div>
+      <button v-if="!editing && (savings >= 0.001 || previewShortest)" type="button" class="plan-optimize" :aria-pressed="previewShortest" @click="previewShortest = !previewShortest">
+        <i class="bi" :class="previewShortest ? 'bi-arrow-counterclockwise' : 'bi-signpost-split'" aria-hidden="true"></i>{{ previewShortest ? '원래 순서로 보기' : '최단 경로로 보기' }}
+      </button>
       <button v-if="editing && savings >= 0.001" type="button" class="plan-optimize" :disabled="courseBusy" @click="plan.optimize"><i class="bi bi-magic"></i>최단 순서로 바꾸기</button>
+      <small v-if="locationError" class="plan-method" role="status">{{ locationError }}</small>
+      <small v-else-if="myLocation" class="plan-method" role="status">내 위치에서 출발하는 최단 경로예요. 첫 장소는 {{ state.items[optimized.order[0]].title }}({{ formatKm(optimized.toFirst) }})예요.</small>
+      <small v-if="previewing" class="plan-method" role="status">방문 순서와 지도를 최단 경로 순서로 보여 주고 있어요. 저장된 순서는 그대로예요.</small>
       <small v-if="optimized.method === 'bitmask-dp'" class="plan-method">비트마스크 DP로 계산한 정확한 최단 경로</small>
       <small v-else-if="optimized.method !== 'trivial'" class="plan-method">최근접 이웃 + 2-opt로 계산한 근사 최단 경로 (12곳 초과)</small>
     </div>
     <div v-if="state.items.length" class="row g-4">
       <div class="col-lg-5"><div class="list-card plan-card">
-        <div class="list-card-head"><strong>방문 순서 <small v-if="editing" class="plan-hint">끌어서 순서 변경</small></strong><span>{{ state.items.length }}곳<button v-if="editing" type="button" class="plan-clear" :disabled="courseBusy" @click="plan.clear">비우기</button></span></div>
+        <div class="list-card-head"><strong>방문 순서 <small v-if="editing" class="plan-hint">끌어서 순서 변경</small><small v-else-if="previewing" class="plan-hint">최단 경로로 보는 중</small></strong><span>{{ state.items.length }}곳<button v-if="editing" type="button" class="plan-clear" :disabled="courseBusy" @click="plan.clear">비우기</button></span></div>
         <ol ref="visitList" class="plan-list">
-          <li v-for="(item, index) in state.items" :key="item.no" class="plan-item" :tabindex="index === 0 ? -1 : undefined" :draggable="editing && !courseBusy" :class="{ dragging: dragging === index, 'drop-before': dropIndex === index && !dropAfter, 'drop-after': dropIndex === index && dropAfter }" @dragstart="dragStart($event, index)" @dragover="dragOver($event, index)" @drop="drop($event, index)" @dragend="endDrag">
+          <li v-for="(item, index) in shownItems" :key="item.no" class="plan-item" :tabindex="index === 0 ? -1 : undefined" :draggable="editing && !courseBusy" :class="{ 'ai-base': aiBase?.no === item.no, dragging: dragging === index, 'drop-before': dropIndex === index && !dropAfter, 'drop-after': dropIndex === index && dropAfter }" @dragstart="dragStart($event, index)" @dragover="dragOver($event, index)" @drop="drop($event, index)" @dragend="endDrag">
             <i v-if="editing" class="bi bi-grip-vertical plan-grip" aria-hidden="true"></i><span class="plan-no" :class="{ start: index === 0 }">{{ index ? index + 1 : '출발' }}</span>
             <span class="place-info">
-              <strong>{{ item.title }}</strong>
+              <strong><button type="button" class="plan-pick" :aria-pressed="aiBase?.no === item.no" :title="item.title + ' 다음 장소 AI 추천 보기'" @click="aiBaseNo = item.no">{{ item.title }}</button></strong><span v-if="aiBase?.no === item.no" class="plan-ai-mark">AI 추천 기준</span>
               <span class="place-addr">{{ leg(item, index) }}</span>
               <button v-if="editing && index > 0" type="button" class="plan-start-here" :disabled="courseBusy"
                 :aria-label="item.title + '에서 출발'" @click="setDeparture(index)">
@@ -202,7 +232,9 @@ function drop(event, index) {
           </li>
         </ol>
       </div></div>
-      <div class="col-lg-7"><PlanMap :items="state.items" /></div>
+      <div class="col-lg-7"><PlanMap :items="shownItems" :origin="myLocation" /></div>
     </div>
+    <PlanAiNext v-if="state.items.length" :base="aiBase" :items="state.items" :user="user" :disabled="editing ? courseBusy : busy"
+      @add="addRecommended" @login="openAuth('login')" />
   </div></section>
 </template>

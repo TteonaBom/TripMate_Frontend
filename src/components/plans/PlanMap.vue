@@ -2,7 +2,8 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import L, { createMap } from '../../services/map'
 import { hasCoordinates } from '../../data/attractions'
-const props = defineProps({ items: { type: Array, default: () => [] } })
+// origin: '내 위치에서 출발'을 켰을 때의 내 위치 { lat, lng }
+const props = defineProps({ items: { type: Array, default: () => [] }, origin: { type: Object, default: null } })
 const container = ref(null)
 let map, layer, observer
 function draw() {
@@ -15,9 +16,16 @@ function draw() {
     const title = document.createElement('span'); title.textContent = item.title
     L.marker([item.lat, item.lng], { icon: L.divIcon({ className: 'plan-marker' + (i ? '' : ' start'), html: '<span>' + (i + 1) + '</span>', iconSize: [30, 30] }) }).bindTooltip(title).addTo(layer)
   })
-  if (path.length) map.fitBounds(L.latLngBounds(path).pad(0.2), { maxZoom: 14 })
+  const bounds = [...path]
+  if (props.origin) {
+    const me = [props.origin.lat, props.origin.lng]
+    if (path.length && path.length === props.items.length) L.polyline([me, path[0]], { color: '#8a93a8', weight: 3, opacity: 0.8, dashArray: '4 8' }).addTo(layer)
+    L.marker(me, { icon: L.divIcon({ className: 'plan-marker me', html: '<span><i class="bi bi-person-fill"></i></span>', iconSize: [30, 30] }) }).bindTooltip('내 위치').addTo(layer)
+    bounds.push(me)
+  }
+  if (bounds.length) map.fitBounds(L.latLngBounds(bounds).pad(0.2), { maxZoom: 14 })
 }
-watch(() => props.items, draw, { deep: true })
+watch(() => [props.items, props.origin], draw, { deep: true })
 onMounted(() => {
   map = createMap(container.value); layer = L.layerGroup().addTo(map)
   observer = new ResizeObserver(() => map.invalidateSize()); observer.observe(container.value)

@@ -4,8 +4,8 @@ import { useAuth } from '../stores/auth'
 import { request } from '../services/api'
 import { load, remove as removeStorage, save } from '../utils/storage'
 import { hasCoordinates } from '../data/attractions'
-import { PLAN_LIMIT, createPlan, emptyFields, listPlans, planPayload } from '../services/plans'
-import { haversine, solveRoute } from '../utils/algorithms'
+import { PLAN_LIMIT, appendPlace, createPlan, emptyFields, listPlans, planPayload } from '../services/plans'
+import { haversine, solveRoute, solveRouteFrom } from '../utils/algorithms'
 
 export const emptyPlan = () => ({ planId: null, membershipId: null, role: null, versions: null, ...emptyFields(), items: [], savedOrder: null, dirty: false })
 export const fromServer = plan => ({
@@ -46,8 +46,31 @@ export function useTripPlan(initialId) {
 
   const plannedNos = computed(() => state.items.map(item => item.no))
   const routable = computed(() => state.items.every(hasCoordinates))
-  const currentDistance = computed(() => state.items.reduce((sum, item, i) => i ? sum + haversine(state.items[i - 1], item) : 0, 0))
-  const optimized = computed(() => solveRoute(state.items, 0))
+  // 내 위치에서 출발: 위치는 '내 위치에서 출발'을 누를 때만 브라우저에 묻고, 화면 계산에만 쓴다(저장하지 않음).
+  const myLocation = ref(null)
+  const locating = ref(false)
+  const locationError = ref('')
+  let locateToken = 0
+  function toggleMyLocation() {
+    locationError.value = ''
+    if (myLocation.value || locating.value) { locateToken++; myLocation.value = null; locating.value = false; return }
+    if (!navigator.geolocation) { locationError.value = '이 브라우저는 위치 기능을 지원하지 않아요.'; return }
+    const token = ++locateToken; locating.value = true
+    navigator.geolocation.getCurrentPosition(position => {
+      if (disposed || token !== locateToken) return
+      locating.value = false
+      myLocation.value = { lat: position.coords.latitude, lng: position.coords.longitude }
+    }, error => {
+      if (disposed || token !== locateToken) return
+      locating.value = false
+      locationError.value = error?.code === 1 ? '위치 권한을 허용해야 내 위치에서 출발할 수 있어요.' : '내 위치를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.'
+    }, { timeout: 10000, maximumAge: 60000 })
+  }
+  // 내 위치 → 지금 순서의 첫 장소
+  const fromMe = computed(() => myLocation.value && state.items.length ? haversine(myLocation.value, state.items[0]) : 0)
+  const currentDistance = computed(() => fromMe.value + state.items.reduce((sum, item, i) => i ? sum + haversine(state.items[i - 1], item) : 0, 0))
+  // 내 위치를 켜면 내 위치에서 출발하는 최단 순서(첫 장소도 함께 고름), 끄면 지금 첫 장소가 출발지
+  const optimized = computed(() => myLocation.value ? solveRouteFrom(myLocation.value, state.items) : solveRoute(state.items, 0))
   const savings = computed(() => Math.max(0, currentDistance.value - optimized.value.distance))
   function setMessage(text, kind = '') { message.value = text; messageKind.value = kind }
   function persist() {
@@ -103,6 +126,36 @@ export function useTripPlan(initialId) {
       items.splice(from < to ? to - 1 : to, 0, item)
       state.items = items
     })
+  }
+  // AI 추천 '+ 담기': 방문 순서 맨 뒤에 넣는다.
+  // - 저장 전 새 계획(실시간 편집 아님)을 수정 중이면 화면의 목록에만 넣고, 저장은 사용자가 한다.
+  // - 저장된 계획은 담기 API 로 서버에 바로 담는다. 실시간 편집 중에는 서버가 새 장소 추가를 받지 않으므로
+  //   (순서 변경·삭제만 가능) 같은 담기 API 를 쓰고, 서버가 보내는 COURSE_CHANGED 로 화면이 새로 고쳐진다.
+  async function add(item) {
+    if (busy.value || state.items.some(existing => existing.no === item.no)) return
+    if (state.items.length >= PLAN_LIMIT) { setMessage('장소는 최대 ' + PLAN_LIMIT + '곳까지 담을 수 있어요.', 'error'); return }
+    if (editing.value && !live.active) { state.items = [...state.items, item]; return }
+    if (!state.planId) return
+    if (live.active) {
+      try {
+        await appendPlace(state.planId, item.no, { membershipId: state.membershipId, versions: live.versions })
+        await live.refresh()
+      } catch (error) {
+        if (disposed) return
+        if (error.status === 404) return leavePlan(error.message)
+        live.warning = error.status === 409 ? error.message : '장소를 담지 못했어요. ' + error.message
+      }
+      return
+    }
+    const token = ++revision; busy.value = true
+    try {
+      const result = await appendPlace(state.planId, item.no, state)
+      if (!disposed && token === revision) show(fromServer(result), item.title + ' 담았어요.', 'ok')
+    } catch (error) {
+      if (disposed || token !== revision) return
+      if (error.status === 404 && state.membershipId) return leavePlan(error.message)
+      onError(error)
+    } finally { if (token === revision) busy.value = false }
   }
   const confirmDiscard = () => !state.dirty || window.confirm('저장하지 않은 변경 사항이 사라져요. 계속할까요?')
   async function loadList() {
@@ -184,7 +237,8 @@ export function useTripPlan(initialId) {
   onScopeDispose(() => { disposed = true; revision++; listRevision++ })
   return {
     state, plans, live, liveDirty, leavePlan, loadList, loadingList, editing, beginEditing, cancelEditing, message, messageKind, busy, plannedNos, currentDistance, optimized, savings,
-    routable, remove, move, selectPlan, savePlan, deletePlan,
+    myLocation, locating, locationError, toggleMyLocation, fromMe,
+    routable, add, remove, move, selectPlan, savePlan, deletePlan,
     optimize: () => { if (editing.value && !busy.value) return changeCourse(() => { state.items = optimized.value.order.map(i => state.items[i]) }) },
     clear: () => { if (editing.value && !busy.value && window.confirm('담은 장소를 모두 비울까요?')) return changeCourse(() => { state.items = [] }) },
   }
