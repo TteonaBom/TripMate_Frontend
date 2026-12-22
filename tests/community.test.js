@@ -50,6 +50,7 @@ it('다른 사람의 글에는 수정·삭제 버튼이 없다', async () => {
   expect(document.querySelector('[role="dialog"]').textContent).not.toContain('글수정')
   expect(JSON.parse(localStorage.getItem('posts'))[0].hits).toBe(1)
 })
+it('홈에서 추천 카드를 먼저 선택하고 글쓰기 폼 없이 게시판으로 연결한다', async () => {
 it('홈에서 쓴 글을 같은 저장소로 보낸다', async () => {
   localStorage.setItem('session', JSON.stringify({ id: 'owner', name: '작성자' }))
   const { default: HomeView } = await import('../src/views/HomeView.vue')
@@ -60,6 +61,15 @@ it('홈에서 쓴 글을 같은 저장소로 보낸다', async () => {
   ] })
   await router.push('/'); await router.isReady()
   await mount(HomeView, { plugins: [router] })
+  expect(Array.from(document.querySelectorAll('.section-title'), title => title.textContent))
+    .toEqual(['떠나봄과 함께하는 특별한 여행', '떠나봄 추천 여행지'])
+  document.querySelectorAll('.reco-slide')[1].click(); await settle()
+  expect(router.currentRoute.value.path).toBe('/')
+  expect(document.querySelectorAll('.reco-slide')[1].classList.contains('active')).toBe(true)
+  expect(document.querySelector('form')).toBeNull()
+  document.querySelector('.feature-card[href="/board.html"]').click()
+  await settle()
+  expect(router.currentRoute.value.path).toBe('/board.html')
   // 추천 여행지는 /recommend.html 페이지로 옮겨서 홈에는 없다.
   expect(document.querySelector('#recommend')).toBeNull()
   await input('#qTitle', '부산 여행')

@@ -1,6 +1,9 @@
 <script setup>
+import { computed, nextTick, ref, watch } from 'vue'
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
+import PlanInbox from '../components/plans/PlanInbox.vue'
+import PlanPeople from '../components/plans/PlanPeople.vue'
 import PlanFields from '../components/plans/PlanFields.vue'
 import PlanList from '../components/plans/PlanList.vue'
 import { planPeriod } from '../services/plans'
@@ -16,6 +19,9 @@ const router = useRouter()
 const { user, openAuth } = useAuth()
 const plan = useTripPlan(Number(route.query.planId))
 const { state, plans, loadingList, editing, message, messageKind, busy, currentDistance, optimized, savings, routable } = plan
+const { live, liveDirty } = plan
+const courseLock = computed(() => live.locks.COURSE && !live.mine.COURSE ? live.locks.COURSE : null)
+const courseBusy = computed(() => busy.value || (live.active && (!live.ready || !!courseLock.value)))
 const dragging = ref(null)
 const visitList = ref(null)
 const dropIndex = ref(null)
@@ -30,6 +36,7 @@ onBeforeRouteUpdate(to => {
 })
 onBeforeRouteLeave(async () => {
   if (busy.value) return false
+  if (live.active && editing.value) return live.flush()
   if (!state.dirty || !state.planId) return true
   if (!window.confirm('변경 사항을 저장하고 이동할까요?')) return false
   await plan.savePlan()
@@ -37,7 +44,7 @@ onBeforeRouteLeave(async () => {
 })
 function startEditing() {
   plan.beginEditing()
-  nextTick(() => document.getElementById('planTitle')?.focus())
+  if (!state.membershipId) nextTick(() => document.getElementById('planTitle')?.focus())
 }
 // 추천 여행지 페이지에서 코스·장소를 담고 오면(?draft=1) 담은 초안으로 새 계획 편집을 바로 연다.
 onMounted(() => {
@@ -50,7 +57,7 @@ function browse() {
 }
 async function setDeparture(index) {
   // 방문 순서의 첫 장소가 지도, 최단 경로 계산, 저장에 쓰이는 출발지다.
-  plan.move(index, 0)
+  await plan.move(index, 0)
   await nextTick()
   if (visitList.value) {
     visitList.value.scrollTop = 0
@@ -63,7 +70,8 @@ function leg(item, index) {
   return '이전 장소에서 ' + formatKm(haversine(state.items[index - 1], item))
 }
 function dragStart(event, index) {
-  if (!editing.value || busy.value) return
+  if (!editing.value || courseBusy.value) { event.preventDefault(); return }
+  if (live.active) live.begin('COURSE').then(ok => { if (!ok) endDrag() })
   dragging.value = index; event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', String(index))
 }
 function dragOver(event, index) {
@@ -72,11 +80,20 @@ function dragOver(event, index) {
   const box = event.currentTarget.getBoundingClientRect()
   dropAfter.value = event.clientY >= box.top + box.height / 2
 }
-function endDrag() { dragging.value = null; dropIndex.value = null }
+function endDrag() {
+  if (dragging.value !== null && live.active) live.end('COURSE')
+  dragging.value = null
+  dropIndex.value = null
+}
 function drop(event, index) {
   if (dragging.value === null) return
   event.preventDefault()
-  plan.move(dragging.value, index + (dropAfter.value ? 1 : 0)); endDrag()
+  const from = dragging.value
+  const to = index + (dropAfter.value ? 1 : 0)
+  if (from === to || from + 1 === to) return endDrag()
+  dragging.value = null
+  dropIndex.value = null
+  plan.move(from, to)
 }
 </script>
 <template>
@@ -84,19 +101,27 @@ function drop(event, index) {
     <div class="page-hero-inner">
       <p class="page-hero-eyebrow">TRAVEL PLANS</p>
       <h1>여행계획</h1>
-      <p>일정을 정하고, 가고 싶은 장소를 담아 나만의 코스를 만들어 보세요.</p>
+      <p>일정을 정하고, 가고 싶은 장소를 담아 함께 여행 코스를 만들어 보세요.</p>
     </div>
   </header>
   <section class="section plan-section"><div class="container">
+    <PlanInbox v-if="!state.planId && !editing && !route.query.planId" @changed="plan.loadList" />
+    <PlanPeople v-if="live.active" :key="state.membershipId" :state="state" :live="live" :editing="editing" @left="plan.leavePlan" />
+    <div v-if="live.active && live.warning" role="alert" class="alert alert-warning">
+      {{ live.warning }}
+      <button v-if="live.ready && liveDirty" class="btn btn-sm btn-light" @click="live.retry">다시 저장</button>
+      <button class="btn-close float-end" aria-label="닫기" @click="live.warning = ''"></button>
+    </div>
     <form v-if="editing" class="plan-panel plan-form" @submit.prevent="plan.savePlan">
       <fieldset :disabled="busy">
         <div class="plan-toolbar"><h2>{{ state.planId ? '여행계획 수정하기' : '새 여행계획 만들기' }}</h2></div>
-        <PlanFields :fields="state" />
+        <PlanFields :fields="state" :live="live.active ? live : undefined" />
         <div class="plan-form-actions">
-          <p class="plan-msg" :class="messageKind" role="status">{{ message || (user ? '당일 여행은 시작일과 종료일을 같게 선택해 주세요.' : '로그인하면 여행계획을 저장할 수 있어요.') }}</p>
-          <button type="button" class="btn btn-light" @click="plan.cancelEditing">취소</button>
-          <button type="submit" class="btn btn-primary" :disabled="!state.startDate || !state.endDate">
-            <i class="bi bi-check-lg"></i>{{ busy ? '처리 중…' : state.planId ? '변경사항 저장' : '여행계획 만들기' }}
+          <p v-if="live.active" class="plan-msg" role="status">{{ !live.ready ? '연결 끊김, 저장 대기' : live.unsavedMemo ? '저장되지 않은 메모가 있어요.' : liveDirty ? '저장 중…' : '저장됨' }}</p>
+          <p v-else class="plan-msg" :class="messageKind" role="status">{{ message || (user ? '당일 여행은 시작일과 종료일을 같게 선택해 주세요.' : '로그인하면 여행계획을 저장할 수 있어요.') }}</p>
+          <button v-if="!live.active" type="button" class="btn btn-light" @click="plan.cancelEditing">취소</button>
+          <button type="submit" class="btn btn-primary" :disabled="!live.active && (!state.startDate || !state.endDate)">
+            <i class="bi bi-check-lg"></i>{{ busy ? '처리 중…' : live.active ? '완료' : state.planId ? '변경사항 저장' : '여행계획 만들기' }}
           </button>
         </div>
       </fieldset>
@@ -107,7 +132,7 @@ function drop(event, index) {
         <h2>{{ state.title }}</h2>
         <div class="d-flex gap-2">
           <button type="button" class="btn btn-light" :disabled="busy" @click="startEditing"><i class="bi bi-pencil"></i>수정하기</button>
-          <button type="button" class="btn btn-light text-danger" :disabled="busy" @click="plan.deletePlan"><i class="bi bi-trash"></i>삭제</button>
+          <button v-if="state.role !== 'MEMBER'" type="button" class="btn btn-light text-danger" :disabled="busy" @click="plan.deletePlan"><i class="bi bi-trash"></i>삭제</button>
         </div>
       </div>
       <div class="plan-facts">
@@ -134,6 +159,7 @@ function drop(event, index) {
       <p v-if="message || busy || loadingList" class="plan-msg mt-3" :class="messageKind" role="status">{{ busy || loadingList ? '여행계획을 불러오는 중이에요.' : message }}</p>
     </section>
 
+    <p v-if="courseLock" role="status" class="alert alert-light mt-3"><i class="bi bi-lock"></i> {{ courseLock.name }}님이 코스를 수정하고 있어요.</p>
     <div v-if="state.items.length" class="plan-toolbar">
       <h2>여행 코스 <small>{{ state.items.length }}곳</small></h2>
       <button v-if="state.planId && !editing" type="button" class="btn btn-primary" :disabled="busy" @click="browse">
@@ -155,25 +181,25 @@ function drop(event, index) {
       <div class="plan-stat"><span>지금 순서로 가면</span><strong>{{ formatKm(currentDistance) }}</strong></div>
       <div class="plan-stat"><span>최단 경로</span><strong>{{ formatKm(optimized.distance) }}</strong></div>
       <div class="plan-stat highlight"><span>줄일 수 있는 거리</span><strong>{{ formatKm(savings) }} <small>({{ currentDistance > 0 ? Math.round(savings / currentDistance * 100) : 0 }}%)</small></strong></div>
-      <button v-if="editing && savings >= 0.001" type="button" class="plan-optimize" :disabled="busy" @click="plan.optimize"><i class="bi bi-magic"></i>최단 순서로 바꾸기</button>
+      <button v-if="editing && savings >= 0.001" type="button" class="plan-optimize" :disabled="courseBusy" @click="plan.optimize"><i class="bi bi-magic"></i>최단 순서로 바꾸기</button>
       <small v-if="optimized.method === 'bitmask-dp'" class="plan-method">비트마스크 DP로 계산한 정확한 최단 경로</small>
       <small v-else-if="optimized.method !== 'trivial'" class="plan-method">최근접 이웃 + 2-opt로 계산한 근사 최단 경로 (12곳 초과)</small>
     </div>
     <div v-if="state.items.length" class="row g-4">
       <div class="col-lg-5"><div class="list-card plan-card">
-        <div class="list-card-head"><strong>방문 순서 <small v-if="editing" class="plan-hint">끌어서 순서 변경</small></strong><span>{{ state.items.length }}곳<button v-if="editing" type="button" class="plan-clear" :disabled="busy" @click="plan.clear">비우기</button></span></div>
+        <div class="list-card-head"><strong>방문 순서 <small v-if="editing" class="plan-hint">끌어서 순서 변경</small></strong><span>{{ state.items.length }}곳<button v-if="editing" type="button" class="plan-clear" :disabled="courseBusy" @click="plan.clear">비우기</button></span></div>
         <ol ref="visitList" class="plan-list">
-          <li v-for="(item, index) in state.items" :key="item.no" class="plan-item" :tabindex="index === 0 ? -1 : undefined" :draggable="editing && !busy" :class="{ dragging: dragging === index, 'drop-before': dropIndex === index && !dropAfter, 'drop-after': dropIndex === index && dropAfter }" @dragstart="dragStart($event, index)" @dragover="dragOver($event, index)" @drop="drop($event, index)" @dragend="endDrag">
+          <li v-for="(item, index) in state.items" :key="item.no" class="plan-item" :tabindex="index === 0 ? -1 : undefined" :draggable="editing && !courseBusy" :class="{ dragging: dragging === index, 'drop-before': dropIndex === index && !dropAfter, 'drop-after': dropIndex === index && dropAfter }" @dragstart="dragStart($event, index)" @dragover="dragOver($event, index)" @drop="drop($event, index)" @dragend="endDrag">
             <i v-if="editing" class="bi bi-grip-vertical plan-grip" aria-hidden="true"></i><span class="plan-no" :class="{ start: index === 0 }">{{ index ? index + 1 : '출발' }}</span>
             <span class="place-info">
               <strong>{{ item.title }}</strong>
               <span class="place-addr">{{ leg(item, index) }}</span>
-              <button v-if="editing && index > 0" type="button" class="plan-start-here" :disabled="busy"
+              <button v-if="editing && index > 0" type="button" class="plan-start-here" :disabled="courseBusy"
                 :aria-label="item.title + '에서 출발'" @click="setDeparture(index)">
                 <i class="bi bi-flag" aria-hidden="true"></i>여기서 출발
               </button>
             </span>
-            <span v-if="editing" class="plan-actions"><button type="button" :disabled="busy || !index" :aria-label="item.title + ' 앞으로'" @click="plan.move(index, index - 1)"><i class="bi bi-chevron-up"></i></button><button type="button" :disabled="busy || index === state.items.length - 1" :aria-label="item.title + ' 뒤로'" @click="plan.move(index, index + 2)"><i class="bi bi-chevron-down"></i></button><button type="button" :disabled="busy" :aria-label="item.title + ' 계획에서 빼기'" @click="plan.remove(item.no)"><i class="bi bi-x-lg"></i></button></span>
+            <span v-if="editing" class="plan-actions"><button type="button" :disabled="courseBusy || !index" :aria-label="item.title + ' 앞으로'" @click="plan.move(index, index - 1)"><i class="bi bi-chevron-up"></i></button><button type="button" :disabled="courseBusy || index === state.items.length - 1" :aria-label="item.title + ' 뒤로'" @click="plan.move(index, index + 2)"><i class="bi bi-chevron-down"></i></button><button type="button" :disabled="courseBusy" :aria-label="item.title + ' 계획에서 빼기'" @click="plan.remove(item.no)"><i class="bi bi-x-lg"></i></button></span>
           </li>
         </ol>
       </div></div>

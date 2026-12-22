@@ -25,33 +25,13 @@
 .feature-body h3 { margin-bottom: .5rem; font-size: 1.05rem; font-weight: 700; }
 .feature-body p { margin: 0; color: #777; font-size: .88rem; }
 
-/* 메뉴 그리드 (흐린 배경 사진 위) */
-.menu-section { position: relative; overflow: hidden; }
-.menu-section::before { content: ""; position: absolute; inset: -20px; background: url(/img/menu-bg.webp) center / cover; filter: blur(6px); transform: scale(1.05); }
-.menu-section::after { content: ""; position: absolute; inset: 0; background: rgba(20, 40, 20, .35); }
-.menu-section > .container { z-index: 1; }
-.menu-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; max-width: 640px; margin: 0 auto; }
-.menu-grid a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; aspect-ratio: 1; background: rgba(255, 255, 255, .95); color: var(--ink); text-decoration: none; transition: background .2s, color .2s; }
-.menu-grid i { font-size: 2.6rem; line-height: 1; }
-.menu-grid span { font-size: .85rem; font-weight: 600; }
-.menu-grid a:hover, .menu-grid a:focus-visible { background: var(--trip); color: #fff; }
-
 /* 추천 여행지 캐러셀: 가운데 카드 + 양옆 미리보기 */
 /* --x: 가운데 카드 기준 상대 위치(칸 수), JS가 슬라이드마다 지정 */
 
-/* 여행 이야기 남기기 */
-.contact-section { background: linear-gradient(160deg, #6f82ec, #5468dc); color: #fff; }
-.contact-info { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem 2.5rem; margin: -1rem 0 2.5rem; padding: 0; list-style: none; font-size: .9rem; }
-.contact-info li { display: flex; align-items: center; gap: .5rem; }
-.contact-info i { font-size: 1.1rem; opacity: .85; }
-.contact-info a { color: #fff; }
-.contact-form { max-width: 760px; margin: 0 auto; }
-.contact-form .form-control { border: 1px solid rgba(255, 255, 255, .55); border-radius: .5rem; background: transparent; color: #fff; }
-.contact-form .form-control::placeholder { color: rgba(255, 255, 255, .7); }
-.contact-form .form-control:focus { border-color: #fff; background: rgba(255, 255, 255, .08); box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .2); }
-.form-msg { min-height: 1.5em; margin: 1rem 0 0; text-align: center; font-size: .9rem; }
-
 @media (max-width: 767px) {
+  .reco { --w: 84cqw; }
+  .reco-slide { padding: 0 .4rem; }
+  .reco-nav { display: none; }
   .menu-grid { grid-template-columns: repeat(2, 1fr); max-width: 360px; }
 }
 @media (prefers-reduced-motion: reduce) {

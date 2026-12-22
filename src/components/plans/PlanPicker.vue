@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { connectPlans } from '../../services/planSocket'
 import AppModal from '../AppModal.vue'
 import PlanList from './PlanList.vue'
 import PlanFields from './PlanFields.vue'
@@ -19,7 +20,39 @@ const busy = ref(false)
 const error = ref('')
 const unavailable = ref(false)
 const doneButton = ref(null)
-const canAdd = computed(() => plans.value.some(p => p.planId === selected.value && p.placeCount < PLAN_LIMIT))
+const current = computed(() => plans.value.find(p => p.planId === selected.value))
+const lockedBy = ref('')
+const canAdd = computed(() => !lockedBy.value && current.value?.placeCount < PLAN_LIMIT)
+watch([selected, () => current.value?.membershipId, creating, saved], (_, previous, cleanup) => {
+  lockedBy.value = ''
+  const plan = current.value
+  if (!plan?.membershipId || creating.value || saved.value) return
+  let closed = false
+  async function refresh() {
+    try {
+      const data = await listPlans()
+      if (closed) return
+      if (!data.some(p => p.planId === selected.value)) {
+        unavailable.value = true
+        error.value = '이 계획에 더 이상 참여하고 있지 않아요.'
+      }
+      plans.value = data
+    } catch (e) { if (!closed) handleError(e) }
+  }
+  const channel = connectPlans({
+    onOpen: () => channel.send({ type:'SUBSCRIBE', planId:plan.planId, membershipId:plan.membershipId, picker:true }),
+    onMessage: ({type, planId, data}) => {
+      if (planId !== selected.value) return
+      if (type === 'PLAN_SYNC' || type === 'LOCK_CHANGED') {
+        const locks = type === 'PLAN_SYNC' ? data.locks : data
+        const before = lockedBy.value
+        lockedBy.value = locks.find(l => l.field === 'COURSE')?.name || ''
+        if ((before && !lockedBy.value) || (type === 'PLAN_SYNC' && data.versions.COURSE !== current.value?.versions.COURSE)) refresh()
+      } else if (['ACCESS_REVOKED','PLAN_DELETED','COURSE_CHANGED'].includes(type)) refresh()
+    },
+  })
+  cleanup(() => { closed = true; channel.close() })
+})
 let revision = 0
 
 function handleError(failure) {
@@ -68,7 +101,7 @@ async function submit() {
   try {
     const result = creating.value
       ? await createPlan(planPayload(fields, [props.place.no]))
-      : await appendPlace(selected.value, props.place.no)
+      : await appendPlace(selected.value, props.place.no, current.value)
     if (token !== revision) return
     saved.value = result
     emit('saved', result.planId)
@@ -77,6 +110,13 @@ async function submit() {
   } catch (failure) {
     if (token !== revision) return
     if (failure.status === 404) unavailable.value = true
+    if (failure.code === 'STALE_VERSION') {
+      try {
+        const data = await listPlans()
+        if (token !== revision) return
+        plans.value = data
+      } catch (e) { handleError(e); return }
+    }
     handleError(failure)
   } finally { if (token === revision) busy.value = false }
 }
@@ -115,6 +155,7 @@ function changeMode(create) {
             <PlanFields :fields="fields" />
           </template>
           <template v-else>
+            <p v-if="lockedBy" class="text-secondary" role="status"><i class="bi bi-lock"></i> {{ lockedBy }}님이 코스를 수정하고 있어요.</p>
             <legend v-if="plans.length">어떤 여행계획에 담을까요?</legend>
             <PlanList v-if="plans.length" :plans="plans" picking :selected="selected" @select="selected = $event; error = ''" />
             <p v-else class="mb-1 text-secondary">아직 여행계획이 없어요. 새 계획에 이 관광지를 담아 보세요.</p>

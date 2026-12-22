@@ -16,7 +16,7 @@ defineEmits(['select'])
       <button type="button" class="plan-choice" :aria-pressed="picking ? selected === plan.planId : undefined"
         :disabled="busy || (picking && plan.placeCount >= PLAN_LIMIT)" @click="$emit('select', plan.planId)">
         <span class="plan-choice-info">
-          <strong>{{ plan.title }}</strong>
+          <strong>{{ plan.title }} <small v-if="plan.role === 'MEMBER'" class="badge text-bg-light">함께하는 여행</small></strong>
           <small><i class="bi bi-calendar3"></i>{{ planPeriod(plan) }}</small>
         </span>
         <span class="plan-count">{{ plan.placeCount }}{{ picking ? '/' + PLAN_LIMIT : '' }}곳{{ picking && plan.placeCount >= PLAN_LIMIT ? ' · 가득 참' : '' }}</span>
