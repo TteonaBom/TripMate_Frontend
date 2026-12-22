@@ -26,6 +26,9 @@
 .popup-detail:hover { text-decoration: underline; }
 .leaflet-popup-content-wrapper { border-radius: .6rem; }
 .leaflet-container { font-family: inherit; }
+/* Leaflet 의 지도 층(z-index 400~1000)이 지도 카드 안에서만 겹치게 한다.
+   이렇게 하지 않으면 지도가 검색 자동완성 목록 같은 위쪽 요소를 덮는다. */
+.map-card { position: relative; isolation: isolate; }
 .leaflet-popup-content { margin: .8rem 1rem; font-family: inherit; }
 .leaflet-popup-content b { display: block; margin-bottom: .2rem; font-size: .95rem; }
 .list-card { display: flex; flex-direction: column; height: 560px; }
