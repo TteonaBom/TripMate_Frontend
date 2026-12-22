@@ -51,8 +51,6 @@ it('다른 사람의 글에는 수정·삭제 버튼이 없다', async () => {
   expect(JSON.parse(localStorage.getItem('posts'))[0].hits).toBe(1)
 })
 it('홈에서 추천 카드를 먼저 선택하고 글쓰기 폼 없이 게시판으로 연결한다', async () => {
-it('홈에서 쓴 글을 같은 저장소로 보낸다', async () => {
-  localStorage.setItem('session', JSON.stringify({ id: 'owner', name: '작성자' }))
   const { default: HomeView } = await import('../src/views/HomeView.vue')
   const router = createRouter({ history: createMemoryHistory(), routes: [
     { path: '/', component: HomeView },
@@ -66,17 +64,11 @@ it('홈에서 쓴 글을 같은 저장소로 보낸다', async () => {
   document.querySelectorAll('.reco-slide')[1].click(); await settle()
   expect(router.currentRoute.value.path).toBe('/')
   expect(document.querySelectorAll('.reco-slide')[1].classList.contains('active')).toBe(true)
+  expect(document.querySelector('#recommend')).toBeNull()
   expect(document.querySelector('form')).toBeNull()
   document.querySelector('.feature-card[href="/board.html"]').click()
   await settle()
   expect(router.currentRoute.value.path).toBe('/board.html')
-  // 추천 여행지는 /recommend.html 페이지로 옮겨서 홈에는 없다.
-  expect(document.querySelector('#recommend')).toBeNull()
-  await input('#qTitle', '부산 여행')
-  await input('#qPlace', '해운대')
-  await input('#qContent', '즐거운 여행')
-  await submit('.contact-form')
-  expect(JSON.parse(localStorage.getItem('posts')).at(-1)).toMatchObject({ title: '부산 여행', content: '📍 해운대\n\n즐거운 여행', author: 'owner' })
 })
 it('비로그인 글쓰기는 로그인 창을 연다', async () => {
   await setupBoard([])
