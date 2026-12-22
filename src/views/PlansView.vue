@@ -1,6 +1,5 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import PlanInbox from '../components/plans/PlanInbox.vue'
 import PlanPeople from '../components/plans/PlanPeople.vue'
