@@ -4,11 +4,7 @@
 .reco-method { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: 1.1rem 1rem; border: 1px solid #e3e6ee; border-radius: .8rem; background: #fff; color: var(--ink); transition: border-color .2s, box-shadow .2s; }
 .reco-method strong { font-size: 1rem; }
 .reco-method span { color: #888; font-size: .85rem; }
-.reco-method em { padding: .05rem .5rem; border-radius: 999px; background: #f1f2f6; color: #999; font-size: .7rem; font-style: normal; font-weight: 700; }
-.reco-method:hover, .reco-method.active { border-color: var(--trip); box-shadow: 0 6px 18px rgba(91, 110, 232, .15); }
-.reco-method.active strong { color: var(--trip); }
-.reco-method[aria-disabled="true"] { opacity: .65; }
-.reco-method[aria-disabled="true"]:hover { border-color: #e3e6ee; box-shadow: none; }
+.reco-method:is(:hover, :focus-visible, .active) { border-color: var(--button-primary); color: var(--button-primary); box-shadow: 0 6px 18px rgba(var(--button-primary-rgb), .15); }
 
 .reco-tabs { display: flex; gap: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid #e3e6ee; }
 .reco-tabs button { margin-bottom: -1px; padding: .6rem .2rem; border: 0; border-bottom: 2px solid transparent; background: none; color: #888; font-weight: 600; }
@@ -39,7 +35,7 @@
 .course-places li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .3rem 0 .3rem .6rem; font-size: .88rem; }
 .course-place-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .course-add { flex: 0 0 auto; padding: .05rem .6rem; border: 1px solid #c9cde0; border-radius: 999px; background: #fff; color: #555; font-size: .75rem; font-weight: 700; }
-.course-add:hover { border-color: var(--trip); color: var(--trip); }
+.course-add:is(:hover, :focus-visible) { border-color: var(--button-primary); color: var(--button-primary); }
 .course-nomatch { flex: 0 0 auto; color: #aaa; font-size: .75rem; }
 .course-more { padding: 0; border: 0; background: none; color: #888; font-size: .8rem; }
 .course-all { width: 100%; border-radius: 999px; background: #6b7280; color: #fff; font-weight: 700; }

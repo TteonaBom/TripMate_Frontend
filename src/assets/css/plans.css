@@ -19,7 +19,7 @@
 .plan-departure small { color: #626b80; }
 .plan-departure i, .plan-start-here i { margin-right: .35rem; }
 .plan-start-here { display: inline-flex; align-items: center; margin-top: .4rem; padding: .27rem .65rem; border: 1px solid #d9defc; border-radius: 1rem; background: #f4f6ff; color: var(--trip-dark); font-size: .78rem; font-weight: 700; }
-.plan-start-here:enabled:is(:hover, :focus-visible) { background: var(--trip); border-color: var(--trip); color: #fff; }
+.plan-start-here:enabled:is(:hover, :focus-visible) { background: var(--button-primary); border-color: var(--button-primary); color: #fff; }
 .plan-stat span { display: block; font-size: .78rem; opacity: .8; }
 .plan-stat strong { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
 .plan-stat.highlight strong { color: #ffe08a; }

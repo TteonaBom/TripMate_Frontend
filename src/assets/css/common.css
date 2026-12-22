@@ -1,4 +1,9 @@
-:root { --trip: #5b6ee8; --trip-dark: #3a4bb8; --sand: #f5f6fa; --ink: #222; }
+:root {
+  --button-primary: #354DA3;
+  --button-primary-rgb: 53, 77, 163;
+  --button-primary-hover: #2D408C;
+  --trip: #5b6ee8; --trip-dark: #3a4bb8; --sand: #f5f6fa; --ink: #222;
+}
 body { background: #fff; color: var(--ink); font-family: "Pretendard Variable", Pretendard, "Noto Sans KR", system-ui, sans-serif; word-break: keep-all; }
 .navbar { background: #fff; border-bottom: 1px solid #e5e7eb; }
 .navbar-brand { color: var(--trip) !important; font-weight: 800; letter-spacing: .04em; }
@@ -21,7 +26,7 @@ footer.text-muted { color: rgba(255, 255, 255, .55) !important; }
 .navbar-overlay.scrolled .navbar-toggler-icon, .navbar-overlay:has(.show, .collapsing) .navbar-toggler-icon { filter: none; }
 
 /* 버튼 · 입력창 (Bootstrap 기본색을 브랜드 색으로) */
-.btn-primary { --bs-btn-bg: var(--trip); --bs-btn-border-color: var(--trip); --bs-btn-hover-bg: var(--trip-dark); --bs-btn-hover-border-color: var(--trip-dark); --bs-btn-active-bg: var(--trip-dark); --bs-btn-active-border-color: var(--trip-dark); --bs-btn-disabled-bg: var(--trip); --bs-btn-disabled-border-color: var(--trip); --bs-btn-focus-shadow-rgb: 91, 110, 232; }
+.btn-primary { --bs-btn-bg: var(--button-primary); --bs-btn-border-color: var(--button-primary); --bs-btn-hover-bg: var(--button-primary-hover); --bs-btn-hover-border-color: var(--button-primary-hover); --bs-btn-active-bg: var(--button-primary-hover); --bs-btn-active-border-color: var(--button-primary-hover); --bs-btn-disabled-bg: var(--button-primary); --bs-btn-disabled-border-color: var(--button-primary); --bs-btn-focus-shadow-rgb: var(--button-primary-rgb); }
 .form-control, .form-select { border-color: #dfe2ea; border-radius: .5rem; }
 .form-control:focus, .form-select:focus { border-color: var(--trip); box-shadow: 0 0 0 .2rem rgba(91, 110, 232, .18); }
 .form-check-input:checked { border-color: var(--trip); background-color: var(--trip); }

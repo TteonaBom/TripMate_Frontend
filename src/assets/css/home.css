@@ -41,7 +41,7 @@
 .reco-nav.next { right: calc((100cqw - var(--w)) / 2 - 22px); }
 .reco-dots { display: flex; justify-content: center; gap: .5rem; margin-top: 2rem; }
 .reco-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; background: #d5d8e0; transition: width .3s, background .3s; }
-.reco-dots button.active { width: 24px; background: var(--trip); }
+.reco-dots button.active { width: 24px; background: var(--button-primary); }
 
 @media (max-width: 767px) {
   .reco { --w: 84cqw; }
