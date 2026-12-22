@@ -25,9 +25,10 @@ export const collectChannel = (channelId, { max = 20, refresh = false } = {}) =>
 
 /** 일괄 수집 결과를 한 줄로 */
 export function collectSummary(result) {
-  const parts = [`최근 영상 ${result.checked}개 중 ${result.saved}개 코스 저장`]
-  if (result.alreadyCollected) parts.push(`이미 수집 ${result.alreadyCollected}개`)
-  if (result.skipped) parts.push(`장소 부족(해외 영상 등) ${result.skipped}개`)
+  const parts = [`새 영상 ${result.checked}개 중 ${result.saved}개 코스 저장`]
+  if (result.alreadyCollected) parts.push(`이미 확인 ${result.alreadyCollected}개`)
+  if (result.overseas) parts.push(`해외 여행 ${result.overseas}개`)
+  if (result.skipped) parts.push(`장소 부족 ${result.skipped}개`)
   if (result.failed) parts.push(`실패 ${result.failed}개`)
   return result.title + ': ' + parts.join(', ') + (result.stoppedReason ? ` (중단: ${result.stoppedReason})` : '')
 }
