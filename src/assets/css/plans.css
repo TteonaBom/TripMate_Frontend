@@ -97,6 +97,13 @@
 .plan-picker .plan-choices { grid-template-columns: 1fr; gap: .6rem; margin-bottom: .6rem; }
 .plan-picker .plan-choice { padding: .85rem 1rem; }
 .plan-picker .btn-link { padding-left: 0; color: var(--trip-dark); font-weight: 700; font-size: .9rem; text-decoration: none; }
+.picker-new { display: grid; gap: .6rem; margin-bottom: 1.1rem; }
+.picker-option { display: flex; align-items: center; gap: .8rem; width: 100%; padding: .85rem 1rem; border: 1px dashed #b9c0dc; border-radius: .85rem; background: #fff; color: inherit; text-align: left; transition: background .15s, border-color .15s; }
+.picker-option:enabled:hover, .picker-option:focus-visible { border-color: var(--trip); background: #f3f5ff; }
+.picker-option > i { color: var(--trip); font-size: 1.1rem; }
+.picker-option span { min-width: 0; overflow-wrap: anywhere; }
+.picker-option strong, .picker-option small { display: block; }
+.picker-option small { margin-top: .15rem; color: #586078; font-size: .8rem; }
 .plan-picker .modal-footer { padding-top: .25rem; }
 .picker-result { text-align: center; }
 .picker-result i { display: block; margin-bottom: .6rem; font-size: 2.6rem; }
@@ -154,4 +161,3 @@
 .plan-pick { padding: 0; border: 0; background: none; color: inherit; font-weight: 700; text-align: left; }
 .plan-pick:hover, .plan-pick:focus-visible { color: var(--trip); text-decoration: underline; }
 .plan-item.ai-base { background: #f6f8ff; }
-.plan-ai-mark { margin-left: .4rem; padding: .05rem .45rem; border-radius: 1rem; background: #eef0fd; color: var(--trip); font-size: .7rem; font-weight: 700; vertical-align: middle; }

@@ -113,6 +113,23 @@ export function useTripPlan(initialId) {
     finishEditing()
     show(previous)
   }
+  /** 다른 화면으로 넘어가기 전에 편집을 마친다. 새 계획은 초안을 남겨 두어 다시 열면 이어서 쓸 수 있다. */
+  async function leaveEditing() {
+    if (busy.value) return false
+    if (!editing.value) return true
+    if (live.active) {
+      if (!await live.flush()) { setMessage('저장 대기 중인 내용을 확인해 주세요.', 'error'); return false }
+      finishEditing()
+    } else if (!state.planId) {
+      editing.value = false
+      original = null
+      show(emptyPlan())
+    } else {
+      if (!confirmDiscard()) return false
+      cancelEditing()
+    }
+    return true
+  }
   function onError(error) {
     if (error.status === 401) { setUser(null); setMessage('로그인이 만료되었습니다. 다시 로그인해 주세요.', 'error') }
     else setMessage(error.message, 'error')
@@ -127,18 +144,22 @@ export function useTripPlan(initialId) {
       state.items = items
     })
   }
-  // AI 추천 '+ 담기': 방문 순서 맨 뒤에 넣는다.
+  // AI 추천 '+ 담기': 추천 기준 장소(afterNo) 바로 다음에 넣는다. 기준이 없으면 맨 뒤에 넣는다.
   // - 저장 전 새 계획(실시간 편집 아님)을 수정 중이면 화면의 목록에만 넣고, 저장은 사용자가 한다.
   // - 저장된 계획은 담기 API 로 서버에 바로 담는다. 실시간 편집 중에는 서버가 새 장소 추가를 받지 않으므로
   //   (순서 변경·삭제만 가능) 같은 담기 API 를 쓰고, 서버가 보내는 COURSE_CHANGED 로 화면이 새로 고쳐진다.
-  async function add(item) {
+  async function add(item, afterNo = null) {
     if (busy.value || state.items.some(existing => existing.no === item.no)) return
     if (state.items.length >= PLAN_LIMIT) { setMessage('장소는 최대 ' + PLAN_LIMIT + '곳까지 담을 수 있어요.', 'error'); return }
-    if (editing.value && !live.active) { state.items = [...state.items, item]; return }
+    if (editing.value && !live.active) {
+      const after = state.items.findIndex(existing => existing.no === afterNo)
+      state.items = state.items.toSpliced(after < 0 ? state.items.length : after + 1, 0, item)
+      return
+    }
     if (!state.planId) return
     if (live.active) {
       try {
-        await appendPlace(state.planId, item.no, { membershipId: state.membershipId, versions: live.versions })
+        await appendPlace(state.planId, item.no, { membershipId: state.membershipId, versions: live.versions }, afterNo)
         await live.refresh()
       } catch (error) {
         if (disposed) return
@@ -149,7 +170,7 @@ export function useTripPlan(initialId) {
     }
     const token = ++revision; busy.value = true
     try {
-      const result = await appendPlace(state.planId, item.no, state)
+      const result = await appendPlace(state.planId, item.no, state, afterNo)
       if (!disposed && token === revision) show(fromServer(result), item.title + ' 담았어요.', 'ok')
     } catch (error) {
       if (disposed || token !== revision) return
@@ -236,7 +257,7 @@ export function useTripPlan(initialId) {
   }, { immediate: true })
   onScopeDispose(() => { disposed = true; revision++; listRevision++ })
   return {
-    state, plans, live, liveDirty, leavePlan, loadList, loadingList, editing, beginEditing, cancelEditing, message, messageKind, busy, plannedNos, currentDistance, optimized, savings,
+    state, plans, live, liveDirty, leavePlan, loadList, loadingList, editing, beginEditing, cancelEditing, leaveEditing, message, messageKind, busy, plannedNos, currentDistance, optimized, savings,
     myLocation, locating, locationError, toggleMyLocation, fromMe,
     routable, add, remove, move, selectPlan, savePlan, deletePlan,
     optimize: () => { if (editing.value && !busy.value) return changeCourse(() => { state.items = optimized.value.order.map(i => state.items[i]) }) },

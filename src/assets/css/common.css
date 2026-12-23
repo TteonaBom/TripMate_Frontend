@@ -86,3 +86,7 @@ footer.text-muted { color: rgba(255, 255, 255, .55) !important; }
   .section-title { gap: .75rem; }
   .section-title::before, .section-title::after { flex-basis: 24px; }
 }
+
+/* 로그인 직후 비회원 초안 이어받기 알림 (AI 여행 도우미 버튼 위) */
+.draft-notice { position: fixed; right: 1.25rem; bottom: 5rem; z-index: 1042; display: flex; align-items: center; gap: 1.25rem; max-width: min(420px, calc(100vw - 2.5rem)); padding: 1rem 1.25rem; border-radius: .75rem; background: #343c4e; color: #fff; font-size: .92rem; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+.draft-notice a { flex: none; color: #fff; font-weight: 700; text-decoration: underline; }
