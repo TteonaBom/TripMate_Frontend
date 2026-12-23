@@ -304,3 +304,19 @@ it('뒤로 가기는 수정 → 상세 → 목록 → 이전 페이지 순서로
   await back()
   expect(url()).toBe('/attractions.html')
 })
+
+it('방문 순서의 상세를 누르면 지역별 관광지와 같은 상세 창이 뜬다', async () => {
+  plans.push({ planId: 7, title: '부산 여행', places: [{ ...place, attractionNo: 21, addr1: '부산 해운대구' }] })
+  await setup('/plans.html?planId=7')
+  document.querySelector('.plan-item .plan-more').click(); await settle()
+  const detail = document.querySelector('.detail-modal')
+  expect(detail.querySelector('.modal-title').textContent).toBe('해운대')
+  expect(detail.querySelector('.detail-addr').textContent).toContain('부산 해운대구')
+  expect(detail.querySelector('a[href^="https://map.kakao.com/link/to/"]').textContent).toBe('길찾기')
+  expect(fetch).toHaveBeenCalledWith('/api/attractions/21', expect.anything())
+  // 상세를 눌러도 AI 추천 기준이나 편집 상태는 바뀌지 않는다.
+  expect(document.querySelector('.plan-form')).toBeNull()
+  await click('여행계획에 담기')
+  expect(document.querySelector('.detail-modal')).toBeNull()
+  expect(document.querySelector('.plan-picker .plan-choice').textContent).toContain('부산 여행')
+})

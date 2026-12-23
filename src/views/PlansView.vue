@@ -9,6 +9,9 @@ import PlanList from '../components/plans/PlanList.vue'
 import { planPeriod } from '../services/plans'
 import PlanMap from '../components/plans/PlanMap.vue'
 import PlanAiNext from '../components/plans/PlanAiNext.vue'
+import PlanPicker from '../components/plans/PlanPicker.vue'
+import AttractionDetail from '../components/attractions/AttractionDetail.vue'
+import { useFavorites } from '../composables/useFavorites'
 import { toPlanItem } from '../services/aiRecommend'
 import { useTripPlan } from '../composables/useTripPlan'
 import { useAuth } from '../stores/auth'
@@ -44,7 +47,25 @@ function addRecommended(place) {
   return plan.add(toPlanItem(place), aiBaseNo.value)
 }
 
-watch(() => [state.planId, editing.value], () => { previewShortest.value = false })
+// 방문 순서의 '상세': 지역별 관광지와 같은 상세 창을 연다.
+useFavorites()
+const detail = ref(null)
+const pendingPlace = ref(null)
+const mapView = ref(null)
+function openDetail(item) {
+  detail.value = { no: item.no, title: item.title, contenttypeid: item.type, addr1: item.addr, firstimage: item.image, mapy: item.lat, mapx: item.lng }
+}
+function choosePlan(place) {
+  detail.value = null
+  pendingPlace.value = place
+}
+async function showOnMap(no) {
+  detail.value = null
+  await nextTick()
+  mapView.value?.focus(no)
+}
+
+watch(() => [state.planId, editing.value], () => { previewShortest.value = false; detail.value = null })
 // 목록·상세·작성·수정 화면마다 주소를 따로 두어 브라우저 뒤로 가기가 바로 앞 화면으로 가게 한다.
 // 목록 /plans.html, 작성 ?new=1, 상세 ?planId=7, 수정 ?planId=7&edit=1
 const screenOf = query => {
@@ -264,13 +285,16 @@ function drop(event, index) {
                 <i class="bi bi-flag" aria-hidden="true"></i>여기서 출발
               </button>
             </span>
+            <button type="button" class="place-more plan-more" :aria-label="item.title + ' 상세 정보'" @click="openDetail(item)">상세<i class="bi bi-chevron-right" aria-hidden="true"></i></button>
             <span v-if="editing" class="plan-actions"><button type="button" :disabled="courseBusy || !index" :aria-label="item.title + ' 앞으로'" @click="plan.move(index, index - 1)"><i class="bi bi-chevron-up"></i></button><button type="button" :disabled="courseBusy || index === state.items.length - 1" :aria-label="item.title + ' 뒤로'" @click="plan.move(index, index + 2)"><i class="bi bi-chevron-down"></i></button><button type="button" data-remove :disabled="courseBusy" :aria-label="item.title + ' 계획에서 빼기'" @click="plan.remove(item.no)"><i class="bi bi-x-lg"></i></button></span>
           </li>
         </ol>
       </div></div>
-      <div class="col-lg-7"><PlanMap :items="shownItems" :origin="myLocation" /></div>
+      <div class="col-lg-7"><PlanMap ref="mapView" :items="shownItems" :origin="myLocation" /></div>
     </div>
     <PlanAiNext v-if="state.items.length" :base="aiBase" :items="state.items" :user="user" :disabled="editing ? courseBusy : busy"
       @add="addRecommended" @login="openAuth('login')" />
   </div></section>
+  <AttractionDetail :place="detail" @close="detail = null" @show-map="showOnMap" @add-to-plan="choosePlan" />
+  <PlanPicker v-if="pendingPlace" :place="pendingPlace" @close="pendingPlace = null" />
 </template>

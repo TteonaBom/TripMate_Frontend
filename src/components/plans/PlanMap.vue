@@ -6,15 +6,17 @@ import { hasCoordinates } from '../../data/attractions'
 const props = defineProps({ items: { type: Array, default: () => [] }, origin: { type: Object, default: null } })
 const container = ref(null)
 let map, layer, observer
+const markers = new Map()
 function draw() {
   if (!map) return
-  layer.clearLayers()
+  layer.clearLayers(); markers.clear()
   const path = props.items.filter(hasCoordinates).map(item => [item.lat, item.lng])
   if (path.length > 1 && path.length === props.items.length) L.polyline(path, { className: 'plan-route', weight: 4, opacity: 0.85, dashArray: '8 8' }).addTo(layer)
   props.items.forEach((item, i) => {
     if (!hasCoordinates(item)) return
     const title = document.createElement('span'); title.textContent = item.title
-    L.marker([item.lat, item.lng], { icon: L.divIcon({ className: 'plan-marker' + (i ? '' : ' start'), html: '<span>' + (i + 1) + '</span>', iconSize: [30, 30] }) }).bindTooltip(title).addTo(layer)
+    const marker = L.marker([item.lat, item.lng], { icon: L.divIcon({ className: 'plan-marker' + (i ? '' : ' start'), html: '<span>' + (i + 1) + '</span>', iconSize: [30, 30] }) }).bindTooltip(title).addTo(layer)
+    markers.set(item.no, marker)
   })
   const bounds = [...path]
   if (props.origin) {
@@ -25,6 +27,15 @@ function draw() {
   }
   if (bounds.length) map.fitBounds(L.latLngBounds(bounds).pad(0.2), { maxZoom: 14 })
 }
+// 상세 창의 '지도에서 보기': 지도로 내려가 그 장소를 가운데에 크게 보여 준다.
+function focus(no) {
+  const marker = markers.get(no)
+  if (!marker) return
+  container.value.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  map.setView(marker.getLatLng(), 15)
+  marker.openTooltip()
+}
+defineExpose({ focus })
 watch(() => [props.items, props.origin], draw, { deep: true })
 onMounted(() => {
   map = createMap(container.value); layer = L.layerGroup().addTo(map)

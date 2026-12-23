@@ -47,7 +47,7 @@ onBeforeUnmount(() => { token++ })
       <div class="modal-body">
         <div class="detail-thumbs"><template v-if="gallery.length > 1"><button v-for="(src, index) in gallery" :key="src" type="button" :class="{ active: src === image }" :aria-label="'사진 ' + (index + 1)" @click="image = src"><img :src="src" alt="" loading="lazy"></button></template></div>
         <span class="place-badge">{{ TYPES[place.contenttypeid] || '기타' }}</span><h2 class="modal-title">{{ place.title }}</h2>
-        <p class="detail-addr"><i class="bi bi-geo-alt"></i><span>{{ [place.addr1, place.addr2].filter(Boolean).join(' ') || '주소 정보 없음' }}</span></p>
+        <p class="detail-addr"><i class="bi bi-geo-alt"></i><span>{{ [place.addr1, place.addr2 ?? info?.addr2].filter(Boolean).join(' ') || '주소 정보 없음' }}</span></p>
         <div class="detail-actions">
           <a v-if="located" class="btn btn-primary" :href="'https://map.kakao.com/link/to/' + encodeURIComponent(place.title) + ',' + place.mapy + ',' + place.mapx" target="_blank" rel="noopener"><i class="bi bi-sign-turn-right"></i>길찾기</a>
           <a v-if="homepage" class="btn btn-light" :href="homepage" target="_blank" rel="noopener"><i class="bi bi-globe2"></i>홈페이지</a>
