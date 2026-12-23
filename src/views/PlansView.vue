@@ -38,18 +38,48 @@ const dropAfter = ref(false)
 const aiBaseNo = ref(null)
 const aiBase = computed(() => state.items.find(item => item.no === aiBaseNo.value) || shownItems.value.at(-1) || null)
 function addRecommended(place) {
-  // 담은 장소가 마지막이 되어도 기준이 그쪽으로 넘어가지 않게, 담기 전 기준을 고정한다.
+  // 기준 장소 바로 다음에 넣는다. 담은 장소가 마지막이 되어도 기준이 넘어가지 않게, 담기 전 기준을 고정한다.
   aiBaseNo.value = aiBase.value?.no ?? null
-  return plan.add(toPlanItem(place))
+  return plan.add(toPlanItem(place), aiBaseNo.value)
 }
 
 watch(() => [state.planId, editing.value], () => { previewShortest.value = false })
-watch(() => state.planId, id => {
-  if (Number(route.query.planId) !== id) router.replace({ name: 'plans', query: id ? { planId: id } : {} })
+// 목록·상세·작성·수정 화면마다 주소를 따로 두어 브라우저 뒤로 가기가 바로 앞 화면으로 가게 한다.
+// 목록 /plans.html, 작성 ?new=1, 상세 ?planId=7, 수정 ?planId=7&edit=1
+const screenOf = query => {
+  const planId = Number(query.planId) || null
+  return { planId, editing: planId ? Boolean(query.edit) : Boolean(query.new) }
+}
+const queryOf = ({ planId, editing: edit }) => planId ? { planId, ...(edit ? { edit: 1 } : {}) } : edit ? { new: 1 } : {}
+const depthOf = ({ planId, editing: edit }) => (planId ? 1 : 0) + (edit ? 1 : 0)
+const sameScreen = (a, b) => a.planId === b.planId && a.editing === b.editing
+let changingRoute = false // 주소가 먼저 바뀌어 화면을 맞추는 중
+watch(() => [state.planId, editing.value], () => {
+  const from = screenOf(route.query)
+  const to = { planId: state.planId, editing: editing.value }
+  if (changingRoute || sameScreen(from, to)) return
+  const target = { name: 'plans', query: queryOf(to) }
+  // 안쪽 화면으로 들어가면 기록을 쌓고, 저장·취소·삭제로 나오면 끝난 작성 화면을 기록에 남기지 않는다.
+  if (depthOf(to) > depthOf(from)) router.push(target)
+  else if (router.options.history.state.back === router.resolve(target).fullPath) router.back()
+  else router.replace(target)
 })
-onBeforeRouteUpdate(to => {
-  const id = Number(to.query.planId) || null
-  if (id !== state.planId) return plan.selectPlan(id)
+onBeforeRouteUpdate(async to => {
+  const target = screenOf(to.query)
+  if (sameScreen(target, { planId: state.planId, editing: editing.value })) return true
+  changingRoute = true
+  try {
+    if (!await plan.leaveEditing()) return false
+    if (target.planId !== state.planId) {
+      await plan.selectPlan(target.planId)
+      if (target.planId !== state.planId) return false
+    }
+    if (target.editing) startEditing()
+    return true
+  } finally {
+    await nextTick()
+    changingRoute = false
+  }
 })
 onBeforeRouteLeave(async () => {
   if (busy.value) return false
@@ -63,11 +93,14 @@ function startEditing() {
   plan.beginEditing()
   if (!state.membershipId) nextTick(() => document.getElementById('planTitle')?.focus())
 }
-// 추천 여행지 페이지에서 코스·장소를 담고 오면(?draft=1) 담은 초안으로 새 계획 편집을 바로 연다.
-onMounted(() => {
-  if (!route.query.draft) return
-  router.replace({ name: 'plans', query: {} })
-  if (!state.planId) startEditing()
+// 추천 여행지에서 장소를 담고 오거나 작성 화면으로 되돌아오면(?new=1) 초안으로 편집을 바로 연다.
+onMounted(() => { if (screenOf(route.query).editing && !route.query.planId) startEditing() })
+// 수정 화면(?planId=7&edit=1)으로 바로 들어오면 계획을 다 읽은 뒤 편집을 연다.
+const stopResume = watch([() => state.planId, busy], ([id, loading]) => {
+  if (!id || loading) return
+  stopResume()
+  const screen = screenOf(route.query)
+  if (screen.editing && screen.planId === id && !editing.value) startEditing()
 })
 function browse() {
   router.push({ name: 'attractions', query: { planId: state.planId } })
@@ -146,7 +179,7 @@ function drop(event, index) {
       </fieldset>
     </form>
     <section v-else-if="state.planId" class="plan-panel plan-detail">
-      <button type="button" class="plan-back" :disabled="busy" @click="plan.selectPlan(null)"><i class="bi bi-arrow-left"></i>여행계획 목록</button>
+      <button type="button" class="plan-back" :disabled="busy" @click="router.push({ name: 'plans' })"><i class="bi bi-arrow-left"></i>여행계획 목록</button>
       <div class="plan-toolbar">
         <h2>{{ state.title }}</h2>
         <div class="d-flex gap-2">
@@ -221,7 +254,7 @@ function drop(event, index) {
           <li v-for="(item, index) in shownItems" :key="item.no" class="plan-item" :tabindex="index === 0 ? -1 : undefined" :draggable="editing && !courseBusy" :class="{ 'ai-base': aiBase?.no === item.no, dragging: dragging === index, 'drop-before': dropIndex === index && !dropAfter, 'drop-after': dropIndex === index && dropAfter }" @dragstart="dragStart($event, index)" @dragover="dragOver($event, index)" @drop="drop($event, index)" @dragend="endDrag">
             <i v-if="editing" class="bi bi-grip-vertical plan-grip" aria-hidden="true"></i><span class="plan-no" :class="{ start: index === 0 }">{{ index ? index + 1 : '출발' }}</span>
             <span class="place-info">
-              <strong><button type="button" class="plan-pick" :aria-pressed="aiBase?.no === item.no" :title="item.title + ' 다음 장소 AI 추천 보기'" @click="aiBaseNo = item.no">{{ item.title }}</button></strong><span v-if="aiBase?.no === item.no" class="plan-ai-mark">AI 추천 기준</span>
+              <strong><button type="button" class="plan-pick" :aria-pressed="aiBase?.no === item.no" :title="item.title + ' 다음 장소 AI 추천 보기'" @click="aiBaseNo = item.no">{{ item.title }}</button></strong>
               <span class="place-addr">{{ leg(item, index) }}</span>
               <button v-if="editing && index > 0" type="button" class="plan-start-here" :disabled="courseBusy"
                 :aria-label="item.title + '에서 출발'" @click="setDeparture(index)">

@@ -1,6 +1,6 @@
 <script setup>
 // 기획서 4-4 "AI 추천 다음 장소": 방문 순서에서 고른 장소 근처의 관광지·음식점 3곳을 AI 가 골라 준다.
-// '내 성향 반영'은 다녀온 여행(종료일이 지난 계획)에 담은 장소를 바탕으로 추천한다. 다녀온 여행이 없으면 탭을 숨긴다.
+// '내 성향 반영'은 다녀온 여행(종료일이 지난 계획)에 담은 장소를 바탕으로 추천한다. 다녀온 여행이 없으면 추천 대신 그 이유를 안내한다.
 import { computed, reactive, ref, watch } from 'vue'
 import { getTaste, recommendNext } from '../../services/aiRecommend'
 import { PLAN_LIMIT } from '../../services/plans'
@@ -16,6 +16,7 @@ const emit = defineEmits(['add', 'login'])
 
 const tab = ref('next')
 const taste = ref(null)
+const tasteError = ref('')
 const loading = ref(false)
 const error = ref('')
 // 기준 장소·탭마다 받은 결과를 기억한다. 탭을 오가도 다시 묻지 않고, '다시 추천받기'에서 이미 본 곳을 뺀다.
@@ -34,12 +35,19 @@ const planned = computed(() => new Set(props.items.map(item => item.no)))
 const full = computed(() => props.items.length >= PLAN_LIMIT)
 
 async function loadTaste() {
+  const userId = props.user?.id
   taste.value = null
-  if (!props.user) return
-  try { taste.value = await getTaste() } catch { taste.value = null }
+  tasteError.value = ''
+  if (!userId) return
+  try {
+    const data = await getTaste()
+    if (userId === props.user?.id) taste.value = data
+  } catch (e) {
+    if (userId === props.user?.id) tasteError.value = e.message
+  }
 }
 async function load(again = false) {
-  if (!props.user || !located.value) return
+  if (!props.user || !located.value || (tab.value === 'taste' && !tasteKnown.value)) return
   const current = key.value
   const previous = results[current]
   const seen = again && previous ? [...previous.seen, ...previous.places.map(p => p.no)] : []
@@ -61,7 +69,8 @@ async function load(again = false) {
   }
 }
 watch(key, () => { if (!result.value) load() }, { immediate: true })
-watch(tasteKnown, known => { if (!known) tab.value = 'next' })
+// 성향 탭을 먼저 연 뒤 성향이 도착하면 그때 추천을 받는다.
+watch(tasteKnown, known => { if (known && tab.value === 'taste' && !result.value) load() })
 // 다른 계정으로 로그인하면 성향과 결과를 새로 받는다.
 watch(() => props.user?.id, () => {
   for (const k of Object.keys(results)) delete results[k]
@@ -86,15 +95,18 @@ loadTaste()
     <template v-else-if="base">
       <div class="plan-ai-tabs" role="tablist">
         <button type="button" role="tab" :aria-selected="tab === 'next'" :class="{ active: tab === 'next' }" @click="tab = 'next'">{{ base.title }} 다음으로</button>
-        <button v-if="tasteKnown" type="button" role="tab" :aria-selected="tab === 'taste'" :class="{ active: tab === 'taste' }" @click="tab = 'taste'">내 성향 반영</button>
+        <button type="button" role="tab" :aria-selected="tab === 'taste'" :class="{ active: tab === 'taste' }" @click="tab = 'taste'">내 성향 반영</button>
       </div>
       <div v-if="tab === 'taste' && tasteKnown" class="plan-ai-taste">
         <p>다녀온 여행 {{ taste.planCount }}개 기준:
           <span v-for="type in taste.types.slice(0, 4)" :key="type.contentTypeId">{{ type.name }} {{ type.percent }}%</span></p>
         <p>다녀온 곳: {{ visitedText }} · 다녀온 곳은 빼고 추천해요.</p>
       </div>
-      <p v-else class="plan-ai-hint">방문 순서에서 장소 이름을 누르면 그 장소를 기준으로 추천해요.</p>
+      <p v-else-if="tab === 'next'" class="plan-ai-hint">방문 순서에서 장소 이름을 누르면 그 장소를 기준으로 추천해요.</p>
       <p v-if="!located" class="plan-ai-msg">위치 정보가 없는 장소는 추천할 수 없어요. 방문 순서에서 다른 장소를 골라 주세요.</p>
+      <p v-else-if="tab === 'taste' && tasteError" class="plan-ai-msg error" role="alert">여행 성향을 불러오지 못했어요. {{ tasteError }} <button type="button" class="btn btn-link btn-sm" @click="loadTaste">다시 시도</button></p>
+      <p v-else-if="tab === 'taste' && !taste" class="plan-ai-msg" role="status">여행 성향을 불러오는 중이에요.</p>
+      <p v-else-if="tab === 'taste' && !tasteKnown" class="plan-ai-msg">아직 다녀온 여행이 없어요. 장소를 담은 여행계획의 종료일이 지나면 그 여행을 바탕으로 추천해 드려요.</p>
       <p v-else-if="loading" class="plan-ai-msg" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> AI가 {{ base.title }} 근처에서 고르고 있어요.</p>
       <p v-else-if="error" class="plan-ai-msg error" role="alert">{{ error }} <button type="button" class="btn btn-link btn-sm" @click="load()">다시 시도</button></p>
       <p v-else-if="result && !result.places.length" class="plan-ai-msg">근처 20km 안에 추천할 관광지·음식점이 없어요.</p>

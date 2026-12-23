@@ -58,7 +58,7 @@ it('고른 장소 기준으로 담은 장소를 빼고 3곳을 받아 유형·�
   expect(cards[2].querySelector('p')).toBeNull()
   expect(cards[2].querySelector('.plan-ai-add').textContent).toContain('담음')
   expect(document.querySelector('[role=tab]').textContent).toBe('해운대 다음으로')
-  expect(document.querySelectorAll('[role=tab]')).toHaveLength(1) // 다녀온 여행이 없으면 성향 탭 없음
+  expect(document.querySelectorAll('[role=tab]')).toHaveLength(2)
   cards[0].querySelector('.plan-ai-add').click(); await settle()
   expect(events.add.map(p => p.no)).toEqual([31])
 })
@@ -84,6 +84,28 @@ it('다녀온 여행이 있으면 내 성향 반영 탭에서 다녀온 곳과 �
   expect(nextCalls()).toHaveLength(2) // 받은 결과는 다시 묻지 않는다.
 })
 
+it('다녀온 여행이 없거나 성향 조회에 실패해도 탭을 숨기지 않고 이유를 알린다', async () => {
+  await box()
+  expect(nextCalls()).toHaveLength(1)
+  await click('내 성향 반영')
+  expect(document.querySelector('.plan-ai').textContent).toContain('아직 다녀온 여행이 없어요.')
+  expect(document.querySelector('.plan-ai-card')).toBeNull()
+  expect(nextCalls()).toHaveLength(1)
+  cleanup()
+
+  const base = fetch.getMockImplementation()
+  let fail = true
+  fetch.mockImplementation((url, options) => url === '/api/ai/taste' && fail ? Promise.resolve(jsonResponse({ message: '서버 오류' }, 500)) : base(url, options))
+  taste = { planCount: 1, placeCount: 1, types: [{ contentTypeId: 12, name: '관광지', count: 1, percent: 100 }], places: [{ no: 1, title: '첨성대' }] }
+  await box()
+  await click('내 성향 반영')
+  expect(document.querySelector('.plan-ai [role=alert]').textContent).toContain('여행 성향을 불러오지 못했어요. 서버 오류')
+  fail = false
+  await click('다시 시도'); await settle()
+  expect(document.querySelector('.plan-ai-taste').textContent).toContain('관광지 100%')
+  expect(nextCalls().at(-1).body.taste).toBe(true)
+})
+
 it('위치 정보가 없는 장소는 추천을 요청하지 않는다', async () => {
   await box({ base: { ...haeundae, lat: NaN, lng: NaN } })
   expect(document.querySelector('.plan-ai').textContent).toContain('위치 정보가 없는 장소는 추천할 수 없어요.')
@@ -99,9 +121,10 @@ it('여행계획 화면: 방문 순서에서 이름을 누르면 기준이 바�
     if (url === '/api/plans') return jsonResponse([{ ...plan, placeCount: plan.places.length }])
     if (url === '/api/plans/7') return jsonResponse(plan)
     if (url === '/api/plans/7/places') {
-      const no = JSON.parse(options.body).attractionNo
-      plan.places = [...plan.places, { attractionNo: no, title: '동백섬', latitude: 35.15, longitude: 129.15, contentTypeId: 12 }]
-      calls.push({ url, body: JSON.parse(options.body) })
+      const body = JSON.parse(options.body)
+      const after = plan.places.findIndex(p => p.attractionNo === body.afterAttractionNo)
+      plan.places = plan.places.toSpliced(after + 1, 0, { attractionNo: body.attractionNo, title: body.attractionNo === 31 ? '동백섬' : '청사포', latitude: 35.15, longitude: 129.15, contentTypeId: 12 })
+      calls.push({ url, body })
       return jsonResponse(plan, 201)
     }
     return base(url, options)
@@ -115,7 +138,7 @@ it('여행계획 화면: 방문 순서에서 이름을 누르면 기준이 바�
   expect(nextCalls()[0].body.attractionNo).toBe(22)
   expect(document.querySelector('.plan-item.ai-base strong').textContent).toBe('광안리')
   document.querySelector('.plan-ai-add').click(); await settle(); await settle()
-  expect(calls.find(c => c.url === '/api/plans/7/places').body).toMatchObject({ attractionNo: 31 })
+  expect(calls.find(c => c.url === '/api/plans/7/places').body).toMatchObject({ attractionNo: 31, afterAttractionNo: 22 })
   expect(document.querySelectorAll('.plan-item')).toHaveLength(3)
   // 담은 장소가 마지막이 되어도 기준(광안리)과 카드는 그대로이고, 담은 카드는 '담음'이 된다.
   expect(document.querySelector('[role=tab]').textContent).toBe('광안리 다음으로')
@@ -126,4 +149,9 @@ it('여행계획 화면: 방문 순서에서 이름을 누르면 기준이 바�
   expect(nextCalls().at(-1).body.attractionNo).toBe(21)
   expect(document.querySelector('[role=tab]').textContent).toBe('해운대 다음으로')
   expect(document.querySelector('.plan-item.ai-base strong').textContent).toBe('해운대')
+  expect(document.querySelector('.plan-section').textContent).not.toContain('AI 추천 기준')
+  // 고른 장소(해운대)가 중간에 있어도 + 담기는 그 바로 다음에 넣는다.
+  document.querySelector('.plan-ai-add').click(); await settle(); await settle()
+  expect(calls.filter(c => c.url === '/api/plans/7/places').at(-1).body).toMatchObject({ attractionNo: 34, afterAttractionNo: 21 })
+  expect([...document.querySelectorAll('.plan-pick')].map(b => b.textContent)).toEqual(['해운대', '청사포', '광안리', '동백섬'])
 })

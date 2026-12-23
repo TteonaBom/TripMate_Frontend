@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
+import { createMemoryHistory, createRouter, createWebHistory, RouterView } from 'vue-router'
 import { cleanup, click, input, jsonResponse, mount, settle, submit } from './helpers'
 
 vi.mock('../src/components/attractions/AttractionMap.vue', () => ({ default: { render: () => null } }))
@@ -42,10 +42,10 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
-async function setup(path) {
+async function setup(path, history = createMemoryHistory()) {
   const { default: AttractionsView } = await import('../src/views/AttractionsView.vue')
   const { default: PlansView } = await import('../src/views/PlansView.vue')
-  const router = createRouter({ history: createMemoryHistory(), routes: [
+  const router = createRouter({ history, routes: [
     { path: '/attractions.html', name: 'attractions', component: AttractionsView },
     { path: '/plans.html', name: 'plans', component: PlansView },
   ] })
@@ -272,4 +272,35 @@ it('위치 권한을 거부하면 안내하고 지금 출발지로 계산한다'
     expect(document.querySelector('.plan-summary [role="status"]').textContent).toBe('위치 권한을 허용해야 내 위치에서 출발할 수 있어요.')
     expect(document.querySelector('.plan-departure strong').textContent).toBe('해운대')
   } finally { delete navigator.geolocation }
+})
+
+it('뒤로 가기는 수정 → 상세 → 목록 → 이전 페이지 순서로 돌아가고, 쓰던 새 계획은 초안으로 남는다', async () => {
+  plans.push({ planId: 5, title: '부산', startDate: '2026-12-01', endDate: '2026-12-02', places: [] })
+  const router = await setup('/attractions.html', createWebHistory())
+  const url = () => router.currentRoute.value.fullPath
+  const back = async () => { router.back(); await new Promise(resolve => setTimeout(resolve, 60)); await settle() }
+  await router.push('/plans.html'); await settle()
+
+  document.querySelector('.plan-choice').click(); await settle(); await settle()
+  await click('수정하기'); await settle()
+  expect(url()).toBe('/plans.html?planId=5&edit=1')
+  await back()
+  expect(url()).toBe('/plans.html?planId=5')
+  expect(document.querySelector('.plan-detail h2').textContent).toBe('부산')
+  await back()
+  expect(url()).toBe('/plans.html')
+  expect(document.querySelectorAll('.plan-choice')).toHaveLength(1)
+
+  await click('새 여행계획 만들기'); await settle()
+  expect(url()).toBe('/plans.html?new=1')
+  await input('#planTitle', '쓰던 계획')
+  await back()
+  expect(url()).toBe('/plans.html')
+  expect(document.querySelector('#planTitle')).toBeNull()
+  await click('새 여행계획 만들기'); await settle()
+  expect(document.querySelector('#planTitle').value).toBe('쓰던 계획')
+  await click('취소'); await new Promise(resolve => setTimeout(resolve, 60))
+  expect(url()).toBe('/plans.html')
+  await back()
+  expect(url()).toBe('/attractions.html')
 })

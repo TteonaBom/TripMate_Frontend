@@ -23,6 +23,19 @@ export function planPayload(fields, attractionNos) {
 
 export const listPlans = () => request('api/plans')
 export const createPlan = json => request('api/plans', { method: 'POST', json })
-export const appendPlace = (planId, attractionNo, plan) => request('api/plans/' + planId + '/places', {
-  method: 'POST', json: { attractionNo, membershipId: plan?.membershipId, baseVersion: plan?.versions?.COURSE },
+/**
+ * 여러 장소를 저장된 계획 끝에 차례로 담는다. 이미 담긴 곳은 건너뛰고 PLAN_LIMIT 까지만 담는다.
+ * 담을 때마다 코스 버전이 오르므로 직전 응답을 다음 요청의 기준으로 쓴다.
+ */
+export async function appendPlaces(planId, attractionNos) {
+  let plan = await request('api/plans/' + planId)
+  const existing = new Set((plan.places || []).map(place => Number(place.attractionNo)))
+  const additions = attractionNos.filter(no => !existing.has(Number(no)))
+  const adding = additions.slice(0, Math.max(0, PLAN_LIMIT - existing.size))
+  for (const no of adding) plan = await appendPlace(planId, no, plan)
+  return { plan, added: adding.length, duplicate: attractionNos.length - additions.length, overflow: additions.length - adding.length }
+}
+/** afterNo 를 주면 그 장소 바로 다음에, 없으면 맨 뒤에 담는다. */
+export const appendPlace = (planId, attractionNo, plan, afterNo) => request('api/plans/' + planId + '/places', {
+  method: 'POST', json: { attractionNo, membershipId: plan?.membershipId, baseVersion: plan?.versions?.COURSE, afterAttractionNo: afterNo ?? undefined },
 })
