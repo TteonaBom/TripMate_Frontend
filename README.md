@@ -2,6 +2,8 @@
 
 기존 HTML/JavaScript 화면을 Vue 3의 Composition API와 단일 파일 컴포넌트(SFC)로 옮긴 여행 서비스입니다. Vite로 개발·빌드하고 Vue Router로 페이지를 전환합니다.
 
+사진 출처와 라이선스는 [사진 출처 목록](public/img/credits.txt)에서 확인할 수 있습니다.
+
 ## 실행
 
 Node.js 22.12 이상인 22.x 또는 Node.js 24.x를 사용합니다.
