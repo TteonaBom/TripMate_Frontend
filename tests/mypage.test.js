@@ -165,16 +165,34 @@ it('계정을 전환하면 이전 계정의 늦은 찜 응답은 표시하지 �
   expect(document.querySelector('.saved-place')).toBeNull()
 })
 
-it('카카오 로그인은 현재 비밀번호와 이메일 없이도 새 비밀번호를 설정한다', async () => {
+it('카카오 계정은 예전 비밀번호 변경 주소로 접근해도 회원정보만 보이고 닉네임만 수정할 수 있다', async () => {
   const original = fetch.getMockImplementation()
-  fetch.mockImplementation((url, opts) => url === '/api/members/me' && opts.method === 'GET'
-    ? jsonResponse({ ...member, email: null, kakaoLogin: true }) : original(url, opts))
-  await setup('/mypage.html?tab=password')
-  expect(document.querySelector('#currentPassword')).toBeNull()
-  await input('#newPassword', 'password2')
-  await input('#confirmPassword', 'password2')
+  const kakao = { ...member, name: '카카오여행자', email: null, kakaoLogin: true }
+  fetch.mockImplementation((url, opts) => url === '/api/members/me'
+    ? jsonResponse({ ...kakao, ...JSON.parse(opts.body || '{}') }) : original(url, opts))
+  // 카카오 구분이 저장되지 않은 이전 버전 로그인 캐시도 서버 응답을 기준으로 갱신한다.
+  const router = await setup('/mypage.html?tab=password')
+  await settle()
+  expect(router.currentRoute.value.query.tab).toBe('profile')
+  expect(document.querySelector('.my-menu').textContent).not.toContain('비밀번호 변경')
+  expect(document.querySelector('input[type=password]')).toBeNull()
+  expect(document.querySelector('#profileName').value).toBe(kakao.name)
+  expect(document.querySelector('#profileEmail').required).toBe(false)
+  await input('#profileName', '새 닉네임')
   await submit('.account-settings form')
   expect(fetch).toHaveBeenCalledWith('/api/members/me', expect.objectContaining({
-    method: 'PATCH', body: '{"password":"password2"}',
+    method: 'PATCH', body: '{"name":"새 닉네임","email":""}',
   }))
+  expect(user.value.kakaoLogin).toBe(true)
+  expect(document.querySelector('.user-link').textContent).toContain('새 닉네임')
+  expect(document.querySelector('.my-menu').textContent).not.toContain('비밀번호 변경')
+})
+
+it('카카오 로그인 직후부터 비밀번호 메뉴를 숨기고 일반 계정 전환 시 다시 표시한다', async () => {
+  setUser({ ...member, kakaoLogin: true })
+  await setup('/mypage.html')
+  expect(document.querySelector('.my-menu').textContent).not.toContain('비밀번호 변경')
+  setUser({ userId: 'local', name: '일반 회원', kakaoLogin: false })
+  await settle()
+  expect(document.querySelector('.my-menu').textContent).toContain('비밀번호 변경')
 })

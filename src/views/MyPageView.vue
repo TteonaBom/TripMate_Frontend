@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import MyFavorites from '../components/mypage/MyFavorites.vue'
 import MyInvitations from '../components/mypage/MyInvitations.vue'
 import AccountSettings from '../components/mypage/AccountSettings.vue'
@@ -9,13 +9,17 @@ import { assetUrl } from '../utils/storage'
 
 const { user, openAuth } = useAuth()
 const route = useRoute()
-const sections = [
+const router = useRouter()
+const sections = computed(() => [
   { key: 'favorites', icon: 'heart', title: '찜한 관광지' },
   { key: 'invites', icon: 'envelope', title: '초대와 요청' },
   { key: 'profile', icon: 'person', title: '회원정보' },
-  { key: 'password', icon: 'key', title: '비밀번호 변경' },
-]
-const active = computed(() => sections.find(s => s.key === route.query.tab)?.key || 'favorites')
+  ...(!user.value?.kakaoLogin ? [{ key: 'password', icon: 'key', title: '비밀번호 변경' }] : []),
+])
+const active = computed(() => sections.value.find(s => s.key === route.query.tab)?.key || 'favorites')
+watch([() => user.value?.kakaoLogin, () => route.query.tab], ([kakao, tab]) => {
+  if (kakao && tab === 'password') router.replace({ name: 'mypage', query: { tab: 'profile' } })
+}, { immediate: true })
 const waiting = ref(0)
 watch(() => user.value?.id, () => { waiting.value = 0 })
 </script>
@@ -61,7 +65,7 @@ watch(() => user.value?.id, () => { waiting.value = 0 })
 .my-page :deep(:focus-visible) { outline: 3px solid var(--trip); outline-offset: 3px; }
 @media (max-width: 767px) {
   .my-hero { min-height: 190px; padding: 6rem 1rem 3rem; background-position: center 48%; }
-  .my-menu { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-bottom: 1.7rem; }
+  .my-menu { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; margin-bottom: 1.7rem; }
   .my-menu a { flex-direction: column; gap: .25rem; padding: .9rem 0; font-size: clamp(.72rem, 3.3vw, .88rem); }
   .my-menu i { font-size: 1.15rem; }
   .my-menu small { position: absolute; top: .4rem; left: 57%; }

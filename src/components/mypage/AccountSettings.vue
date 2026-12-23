@@ -9,6 +9,7 @@ const router = useRouter()
 const { user, openAuth, setUser } = useAuth()
 const userId = user.value.id
 const member = ref(null)
+const emailOptional = ref(false)
 const passwords = reactive({ current: '', next: '', confirm: '' })
 const loading = ref(true)
 const busy = ref(false)
@@ -31,7 +32,9 @@ async function load() {
   try {
     const data = await request('api/members/me')
     if (disposed || user.value?.id !== userId) return
-    if (data.userId !== userId) return setUser(data)
+    if (data.userId !== userId || !!data.kakaoLogin !== !!user.value.kakaoLogin) setUser(data)
+    if (data.userId !== userId) return
+    emailOptional.value = data.kakaoLogin && !data.email
     member.value = data
   } catch (failure) { if (!disposed) fail(failure) }
   finally { loading.value = false }
@@ -39,14 +42,14 @@ async function load() {
 onMounted(load)
 
 async function save() {
-  if (busy.value || !member.value) return
+  if (busy.value || !member.value || (props.passwordMode && member.value.kakaoLogin)) return
   error.value = success.value = ''
   if (props.passwordMode && passwords.next !== passwords.confirm) {
     error.value = '새 비밀번호가 서로 다릅니다.'
     return
   }
   const json = props.passwordMode
-    ? { currentPassword: member.value.kakaoLogin ? undefined : passwords.current, password: passwords.next }
+    ? { currentPassword: passwords.current, password: passwords.next }
     : { name: member.value.name.trim(), email: (member.value.email || '').trim() }
   busy.value = true
   try {
@@ -58,6 +61,7 @@ async function save() {
     } else {
       setUser(updated)
       member.value = updated
+      emailOptional.value = updated.kakaoLogin && !updated.email
       success.value = '회원정보를 수정했어요.'
     }
   } catch (failure) { fail(failure) }
@@ -83,27 +87,27 @@ async function withdraw() {
   <section class="account-settings" aria-labelledby="account-title">
     <h2 id="account-title">{{ passwordMode ? '비밀번호 변경' : '회원정보' }}</h2>
     <p v-if="loading" role="status">회원정보를 불러오는 중이에요.</p>
-    <form v-else-if="member" @submit.prevent="save" @input="error = success = ''">
+    <form v-else-if="member && !(passwordMode && member.kakaoLogin)" @submit.prevent="save" @input="error = success = ''">
       <fieldset :disabled="busy">
         <template v-if="passwordMode">
           <input type="hidden" autocomplete="username" :value="userId">
-          <p v-if="member.kakaoLogin">카카오로 로그인했어요. 비밀번호를 설정하면 아이디 {{ userId }}로도 로그인할 수 있어요.</p>
-          <template v-else>
-            <label for="currentPassword">현재 비밀번호</label>
-            <input id="currentPassword" v-model="passwords.current" class="form-control" type="password" required maxlength="64" autocomplete="current-password">
-          </template>
+          <label for="currentPassword">현재 비밀번호</label>
+          <input id="currentPassword" v-model="passwords.current" class="form-control" type="password" required maxlength="64" autocomplete="current-password">
           <label for="newPassword">새 비밀번호 <small>8~64자</small></label>
           <input id="newPassword" v-model="passwords.next" class="form-control" type="password" required minlength="8" maxlength="64" autocomplete="new-password">
           <label for="confirmPassword">새 비밀번호 확인</label>
           <input id="confirmPassword" v-model="passwords.confirm" class="form-control" type="password" required maxlength="64" autocomplete="new-password">
         </template>
         <template v-else>
-          <label for="profileId">아이디</label>
-          <input id="profileId" class="form-control" :value="member.userId" autocomplete="username" disabled>
-          <label for="profileName">이름</label>
+          <p v-if="member.kakaoLogin"><i class="bi bi-chat-fill me-1" aria-hidden="true"></i>카카오로 가입한 계정입니다.</p>
+          <template v-else>
+            <label for="profileId">아이디</label>
+            <input id="profileId" class="form-control" :value="member.userId" autocomplete="username" disabled>
+          </template>
+          <label for="profileName">{{ member.kakaoLogin ? '닉네임' : '이름' }}</label>
           <input id="profileName" v-model="member.name" class="form-control" required maxlength="30" autocomplete="name">
-          <label for="profileEmail">이메일</label>
-          <input id="profileEmail" v-model="member.email" class="form-control" type="email" required maxlength="100" autocomplete="email">
+          <label for="profileEmail">이메일 <small v-if="emailOptional">선택</small></label>
+          <input id="profileEmail" v-model="member.email" class="form-control" type="email" :required="!emailOptional" maxlength="100" autocomplete="email">
         </template>
         <button class="btn btn-primary w-100 rounded-pill mt-4 py-2">{{ busy ? '처리 중…' : passwordMode ? '비밀번호 변경' : '회원정보 저장' }}</button>
       </fieldset>
