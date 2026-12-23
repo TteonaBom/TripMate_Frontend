@@ -14,7 +14,9 @@ export function loadMapLibrary() {
 
 export function createMap(element) {
   const map = L.map(element, { scrollWheelZoom: false }).setView([36.3, 127.8], 7)
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    // OSM 타일 요청에는 사이트 출처만 전달한다. 검색어나 초대 링크는 보내지 않는다.
+    referrerPolicy: 'strict-origin',
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
     maxZoom: 19,
   }).addTo(map)
