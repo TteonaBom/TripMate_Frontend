@@ -1,5 +1,6 @@
 :root { --trip: #5b6ee8; --trip-dark: #3a4bb8; --sand: #f5f6fa; --ink: #222; }
 body { background: #fff; color: var(--ink); font-family: "Pretendard Variable", Pretendard, "Noto Sans KR", system-ui, sans-serif; word-break: keep-all; }
+#app { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
 .navbar { background: #fff; border-bottom: 1px solid #e5e7eb; }
 .navbar-brand { color: var(--trip) !important; font-weight: 800; letter-spacing: .04em; }
 .nav-link { font-size: .95rem; }
@@ -78,10 +79,11 @@ footer.text-muted { color: rgba(255, 255, 255, .55) !important; }
 .btn-kakao:hover, .btn-kakao:focus-visible { background: #f5dc00; color: rgba(0, 0, 0, .85); }
 
 /* 푸터 */
-.site-footer { padding: 2rem 0; text-align: center; }
+.site-footer { margin-top: auto; padding: 2rem 0; text-align: center; }
 .site-footer .credits { margin: .75rem 0 0; font-size: .7rem; opacity: .6; }
 
 @media (max-width: 767px) {
+  .site-footer { padding-bottom: 5rem; } /* AI 여행 도우미 버튼 위에 출처 표시 */
   .section { padding: 4rem 0; }
   .section-title { gap: .75rem; }
   .section-title::before, .section-title::after { flex-basis: 24px; }
