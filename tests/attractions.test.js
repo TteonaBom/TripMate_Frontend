@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import { h } from 'vue'
+import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { cleanup, click, input, jsonResponse, mount, settle, submit } from './helpers'
 
 vi.mock('../src/components/attractions/AttractionMap.vue', () => ({ default: { render: () => null } }))
-vi.mock('../src/components/attractions/AttractionChart.vue', () => ({ default: { render: () => null } }))
+vi.mock('chart.js/auto', () => { throw new Error('504 Outdated Optimize Dep') })
 beforeEach(() => { vi.resetModules(); localStorage.clear() })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 const attraction = (no, title) => ({ no, title, latitude: 35, longitude: 129, contentTypeId: 12 })
@@ -20,6 +21,19 @@ function basicApi(url) {
   if (url.includes('/stats')) return jsonResponse([{ contentTypeId: 12, count: 55 }])
   return null
 }
+it('차트 모듈을 불러오지 못해도 헤더에서 지역별 관광지로 이동하고 검색할 수 있다', async () => {
+  const { default: SiteHeader } = await import('../src/components/SiteHeader.vue')
+  const { router: site } = await import('../src/router')
+  const router = createRouter({ history: createMemoryHistory(), routes: site.options.routes })
+  vi.stubGlobal('fetch', vi.fn(async url => basicApi(url) || jsonResponse({ items: [attraction(1, '해운대')], total: 1 })))
+  await router.push('/board.html')
+  await mount({ render: () => [h(SiteHeader), h(RouterView)] }, { plugins: [router] })
+  document.querySelector('nav a[href="/attractions.html"]').click()
+  await vi.waitFor(() => expect(document.querySelector('h1')?.textContent).toBe('지역별 관광지 정보'))
+  await input('#sido', '6', 'change')
+  await vi.waitFor(() => expect(document.querySelector('.chart-empty')?.textContent).toContain('차트를 불러올 수 없습니다'))
+  expect(document.querySelector('.place-item').textContent).toContain('해운대')
+})
 it('기존 URL의 검색 조건을 복원하고 더 보기 결과를 이어 붙인다', async () => {
   vi.stubGlobal('fetch', vi.fn(async url => basicApi(url) || jsonResponse(url.includes('page=2') ? { items: [attraction(2, '두 번째 관광지')], total: 2 } : { items: [attraction(1, '첫 관광지')], total: 2 })))
   const router = await setup('/attractions.html?area=6&sigungu=1&type=12&q=부산')

@@ -24,9 +24,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     base,
-    // 테스트(vitest)가 켜져 있는 개발 서버의 라이브러리 캐시(node_modules/.vite/deps)를 지우지 않게 폴더를 나눈다.
-    // 캐시가 지워지면 504 Outdated Optimize Dep 로 화면을 읽지 못해 메뉴를 눌러도 이동하지 않는다.
-    ...(process.env.VITEST ? { cacheDir: 'node_modules/.vite-test' } : {}),
+    // 프록시 테스트가 별도 Vite 서버를 띄울 때 개발 서버의 의존성 캐시를 지우지 않도록 한다.
+    cacheDir: mode === 'test' ? 'node_modules/.vite-test' : 'node_modules/.vite',
     plugins: [vue()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     server: { proxy },
