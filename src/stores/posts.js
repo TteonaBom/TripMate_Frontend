@@ -1,50 +1,90 @@
-import { readonly, ref } from 'vue'
-import { load, save, today } from '../utils/storage'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { apiUrl, request } from '../services/api'
+import { load, save } from '../utils/storage'
 
-const stored = load('posts', null)
-const posts = ref(Array.isArray(stored) ? stored : [
-  { no: 1, title: '첫 번째 여행 글', content: '부산 여행을 다녀온 후기를 공유합니다.', author: 'admin', hits: 0, date: today() },
-])
-if (!Array.isArray(stored)) save('posts', posts.value)
+export const photoUrl = (no, id) => apiUrl(`api/posts/${no}/photos/${id}`)
 
-// 다른 탭에서 작성한 글도 현재 화면과 합치지 않고 저장소의 최신 목록으로 반영합니다.
-function syncPosts(event) {
-  if (event.key !== 'posts') return
-  const latest = load('posts', [])
-  if (Array.isArray(latest)) posts.value = latest
-}
-window.addEventListener('storage', syncPosts)
-if (import.meta.hot) import.meta.hot.dispose(() => window.removeEventListener('storage', syncPosts))
-
-function persist(next) {
-  if (!save('posts', next)) throw new Error('브라우저 저장 공간에 글을 저장할 수 없습니다.')
-  posts.value = next
+// 서버 게시판 도입 전에 이 브라우저에 저장한 글은 사용자 동의 없이 공개하지 않는다.
+function readLocal() {
+  const posts = load('posts', [])
+  return Array.isArray(posts) ? posts : []
 }
 
-export function usePosts() {
-  return {
-    posts: readonly(posts),
-    createPost({ title, content, author }) {
-      const post = { no: Math.max(0, ...posts.value.map(p => p.no)) + 1, title, content, author, hits: 0, date: today() }
-      persist([...posts.value, post])
-      return post
-    },
-    updatePost(no, values, author) {
-      const target = posts.value.find(post => post.no === no)
-      if (!target || target.author !== author) throw new Error('본인이 작성한 글만 수정할 수 있습니다.')
-      persist(posts.value.map(post => post.no === no ? { ...post, title: values.title, content: values.content } : post))
-    },
-    deletePost(no, author) {
-      const target = posts.value.find(post => post.no === no)
-      if (!target || target.author !== author) throw new Error('본인이 작성한 글만 삭제할 수 있습니다.')
-      persist(posts.value.filter(post => post.no !== no))
-    },
-    viewPost(no) {
-      const target = posts.value.find(post => post.no === no)
-      if (!target) return null
-      const viewed = { ...target, hits: target.hits + 1 }
-      persist(posts.value.map(post => post.no === no ? viewed : post))
-      return viewed
-    },
+export function usePosts(user) {
+  const remote = ref([])
+  const local = ref(readLocal())
+  const loading = ref(false)
+  const loadError = ref('')
+  // 기기에 저장된 예전 글은 author에 로그인 ID가 있다. 원본은 유지하고 내 글에만 프로필 이름을 적용한다.
+  function localPost(post) {
+    const mine = !!user.value && post.author === user.value.id
+    return { ...post, local: true, mine, author: mine ? user.value.name : post.author, photoCount: 0 }
   }
+  const posts = computed(() => [...remote.value, ...local.value.map(localPost)])
+  let revision = 0
+  async function refresh() {
+    const token = ++revision
+    loading.value = true
+    loadError.value = ''
+    try {
+      const result = await request('api/posts')
+      if (token === revision && Array.isArray(result)) remote.value = result
+    } catch (error) {
+      if (token === revision) loadError.value = error.message
+    } finally {
+      if (token === revision) loading.value = false
+    }
+  }
+  function sync(event) {
+    if (event.key === 'posts') local.value = readLocal()
+    if (event.key === 'boardUpdated') refresh()
+  }
+  onMounted(() => { window.addEventListener('storage', sync); refresh() })
+  onUnmounted(() => window.removeEventListener('storage', sync))
+
+  function changeLocal(post, author, changes) {
+    const latest = readLocal()
+    const target = latest.find(p => p.no === post.no)
+    if (!target || (author && target.author !== author)) throw new Error('이 글을 변경할 수 없습니다.')
+    const updated = changes && { ...target, ...changes }
+    const next = updated ? latest.map(p => p === target ? updated : p) : latest.filter(p => p !== target)
+    if (!save('posts', next)) throw new Error('이 기기에 변경 사항을 저장할 수 없습니다.')
+    local.value = next
+    return updated
+  }
+  async function viewPost(post) {
+    if (post.local) return { ...localPost(changeLocal(post, null, { hits: post.hits + 1 })), photos: [] }
+    const result = await request('api/posts/' + post.no)
+    const row = remote.value.find(p => p.no === result.no)
+    if (row) row.hits = result.hits
+    return result
+  }
+  function changed() {
+    save('boardUpdated', Date.now())
+    return refresh()
+  }
+  async function savePost(draft, author) {
+    const { post, title, content, photos } = draft
+    if (post?.local && !photos.length) {
+      changeLocal(post, author, { title, content })
+      return
+    }
+    const update = post && !post.local
+    const form = new FormData()
+    form.set('title', title)
+    form.set('content', content)
+    if (update) form.set('version', post.version)
+    for (const photo of photos) {
+      if (photo.file) form.append('photos', photo.file)
+      else form.append('keep', photo.id)
+    }
+    await request('api/members/me/posts' + (update ? '/' + post.no : ''), { method: update ? 'PUT' : 'POST', form })
+    await changed()
+  }
+  async function deletePost(post, author) {
+    if (post.local) return changeLocal(post, author, null)
+    await request(`api/members/me/posts/${post.no}?version=${post.version}`, { method: 'DELETE' })
+    await changed()
+  }
+  return { posts, loading, loadError, refresh, savePost, deletePost, viewPost }
 }
