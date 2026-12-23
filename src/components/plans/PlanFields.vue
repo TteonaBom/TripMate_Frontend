@@ -1,6 +1,4 @@
 <script setup>
-import SharedMemo from './SharedMemo.vue'
-
 const props = defineProps({ fields: { type: Object, required: true }, live: Object })
 function locked(field) {
   const live = props.live
@@ -42,8 +40,8 @@ function binding(field) {
       <input id="planBudget" v-bind="binding('BUDGET')" v-model="fields.budget" type="number" class="form-control" min="0" max="1000000000" placeholder="300000">
     </div>
   </div>
-  <SharedMemo v-if="live" :live="live" />
-  <template v-else>
+  <!-- 저장된 계획의 메모는 화면 아래 공동 메모(SharedMemo)에서 함께 쓴다. -->
+  <template v-if="!live">
   <label class="filter-label" for="planMemo"><i class="bi bi-card-text"></i>상세 계획 · 메모</label>
   <textarea id="planMemo" v-model="fields.memo" class="form-control" rows="2" maxlength="1000" placeholder="교통편, 숙소 예약, 준비물 등을 적어 두세요."></textarea>
   </template>

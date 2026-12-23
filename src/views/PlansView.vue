@@ -4,6 +4,7 @@ import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vu
 import PlanInbox from '../components/plans/PlanInbox.vue'
 import PlanPeople from '../components/plans/PlanPeople.vue'
 import PlanFields from '../components/plans/PlanFields.vue'
+import SharedMemo from '../components/plans/SharedMemo.vue'
 import PlanList from '../components/plans/PlanList.vue'
 import { planPeriod } from '../services/plans'
 import PlanMap from '../components/plans/PlanMap.vue'
@@ -83,7 +84,7 @@ onBeforeRouteUpdate(async to => {
 })
 onBeforeRouteLeave(async () => {
   if (busy.value) return false
-  if (live.active && editing.value) return live.flush()
+  if (live.active && (editing.value || liveDirty.value)) return live.flush()
   if (!state.dirty || !state.planId) return true
   if (!window.confirm('변경 사항을 저장하고 이동할까요?')) return false
   await plan.savePlan()
@@ -191,7 +192,7 @@ function drop(event, index) {
         <span><i class="bi bi-calendar3"></i>{{ planPeriod(state) }}</span>
         <span v-if="state.budget !== ''"><i class="bi bi-wallet2"></i>예상 경비 {{ state.budget.toLocaleString('ko-KR') }}원</span>
       </div>
-      <p v-if="state.memo" class="plan-note">{{ state.memo }}</p>
+      <p v-if="state.memo && !live.active" class="plan-note">{{ state.memo }}</p>
       <p v-if="message" class="plan-msg mt-3" :class="messageKind" role="status">{{ message }}</p>
     </section>
     <section v-else class="plan-panel">
@@ -211,6 +212,8 @@ function drop(event, index) {
       <p v-if="message || busy || loadingList" class="plan-msg mt-3" :class="messageKind" role="status">{{ busy || loadingList ? '여행계획을 불러오는 중이에요.' : message }}</p>
     </section>
 
+    <!-- 보기·수정 화면을 오가도 쓰던 메모가 끊기지 않게 한 자리에 둔다. -->
+    <SharedMemo v-if="live.active" :key="state.membershipId" :live="live" />
     <p v-if="courseLock" role="status" class="alert alert-light mt-3"><i class="bi bi-lock"></i> {{ courseLock.name }}님이 코스를 수정하고 있어요.</p>
     <div v-if="state.items.length" class="plan-toolbar">
       <h2>여행 코스 <small>{{ state.items.length }}곳</small></h2>

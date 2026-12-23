@@ -3,14 +3,16 @@ import { effectScope, reactive } from 'vue'
 import { useCollaboration } from '../src/composables/useCollaboration'
 import { EditorState, ChangeSet } from '@codemirror/state'
 import { collab, receiveUpdates, sendableUpdates, getSyncedVersion } from '@codemirror/collab'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { encodeParts, incoming } from '../src/services/planMemo'
 import { cleanup, click, jsonResponse, mount, settle } from './helpers'
+import PlansView from '../src/views/PlansView.vue'
 import { useAuth } from '../src/stores/auth'
 import PlanInbox from '../src/components/plans/PlanInbox.vue'
 import PlanPicker from '../src/components/plans/PlanPicker.vue'
 
 const connections = vi.hoisted(() => [])
+vi.mock('../src/components/plans/PlanMap.vue', () => ({ default: { render: () => null } }))
 vi.mock('../src/services/planSocket', () => ({
   connectPlans(options) {
     const socket = { ...options, send: vi.fn(), close: vi.fn() }
@@ -134,4 +136,32 @@ it('마지막 메모의 저장 확인을 기다리고 연결이 끊기면 편집
   } finally {
     scope.stop()
   }
+})
+
+it('계획을 열면 수정하기를 누르지 않아도 공동 메모가 보이고 친구가 쓴 글이 바로 나타난다', async () => {
+  const plan = { planId: 7, membershipId: 12, role: 'MEMBER', title: '부산 여행', startDate: '2027-01-15', endDate: '2027-01-17', memo: 'KTX', versions: { TITLE: 0, DATES: 0, BUDGET: 0, COURSE: 0, MEMO: 3 }, places: [] }
+  vi.stubGlobal('fetch', vi.fn(async url => jsonResponse(url === '/api/plans/7' ? plan : [])))
+  const router = createRouter({ history: createMemoryHistory(), routes: [
+    { path: '/plans.html', name: 'plans', component: PlansView }, { path: '/a', name: 'attractions', component: { render: () => null } },
+  ] })
+  await router.push('/plans.html?planId=7')
+  await mount(RouterView, { plugins: [router] })
+  await settle()
+  const memo = () => document.querySelector('.plan-section .cm-content')
+  expect(document.querySelector('.plan-form')).toBeNull()
+  expect(memo().textContent).toBe('KTX')
+
+  const socket = connections.at(-1)
+  socket.onMessage({ type: 'PLAN_SYNC', planId: 7, data: { versions: plan.versions, locks: [] } })
+  socket.onMessage({ type: 'MEMO_APPLIED', planId: 7, data: { version: 4, length: 3, clientId: 'friend', changeId: 'x', changes: [{ from: 3, to: 3, insert: ' 예약' }] } })
+  await settle()
+  expect(memo().textContent).toBe('KTX 예약')
+
+  // 수정 화면으로 바꿔도 같은 편집기가 하나만 있어야 쓰던 내용이 끊기지 않는다.
+  const editor = memo()
+  await click('수정하기')
+  await settle()
+  expect(document.querySelector('.plan-form')).toBeTruthy()
+  expect(document.querySelectorAll('.cm-content')).toHaveLength(1)
+  expect(memo()).toBe(editor)
 })
