@@ -1,25 +1,27 @@
 import { computed, onScopeDispose, reactive, watch } from 'vue'
 import { request } from '../services/api'
 import { connectPlans } from '../services/planSocket'
-import { incoming } from '../services/planMemo'
-import { Text } from '@codemirror/state'
+import { usePlanMemos } from './usePlanMemos'
 
 const defaults = () => ({
   active: false, ready: false, people: {}, locks: {}, mine: {}, versions: {}, warning: '',
-  saving: false, dirty: {}, memoDirty: false, savedMemo: '', memoLength: 0, unsavedMemo: '', notice: 0,
+  saving: false, dirty: {}, notice: 0,
 })
 
 export function useCollaboration(state, fromServer, lostAccess, reloadList) {
-  const live = reactive({ ...defaults(), send, begin, end, save, course, refresh, mountEditor, flush, retry })
+  const memos = usePlanMemos(send, note => {
+    state.memo = note.saved
+    live.versions.MEMO = note.version
+  })
+  const live = reactive({ ...defaults(), send, begin, end, save, course, refresh, memos, flush, retry })
   const waiting = new Map()
   const timers = {}, saving = new Map(), ending = new Set()
-  let socket, editor, generation = 0, renewTimer, syncing = false
-  const dirty = computed(() => live.memoDirty || live.saving || Object.keys(live.dirty).length > 0 || !!live.unsavedMemo)
+  let socket, generation = 0, renewTimer, syncing = false
+  const dirty = computed(() => memos.pending || memos.hasBackup || live.saving || Object.keys(live.dirty).length > 0)
 
   function send(type, payload = {}) {
     return socket?.send({ type, planId: state.planId, membershipId: state.membershipId, ...payload })
   }
-  function mountEditor(value) { editor = value }
   function reset() {
     generation++
     clearInterval(renewTimer)
@@ -29,7 +31,8 @@ export function useCollaboration(state, fromServer, lostAccess, reloadList) {
     saving.clear()
     ending.clear()
     socket?.close()
-    socket = editor = null
+    socket = null
+    memos.reset()
     syncing = false
     Object.assign(live, defaults())
   }
@@ -45,7 +48,7 @@ export function useCollaboration(state, fromServer, lostAccess, reloadList) {
     reset()
     if (!state.planId || !state.membershipId) return
     live.active = true
-    live.savedMemo = state.memo
+    memos.reset(state)
     live.versions = { ...state.versions }
     socket = connectPlans({
       onOpen: () => send('SUBSCRIBE', { version: live.versions.MEMO }),
@@ -84,7 +87,10 @@ export function useCollaboration(state, fromServer, lostAccess, reloadList) {
         TITLE: ['title'], DATES: ['startDate', 'endDate'], BUDGET: ['budget'], COURSE: ['items', 'savedOrder'],
       })) {
         if (live.dirty[field] || data.versions[field] < live.versions[field]) continue
-        if (field === 'COURSE' && data.versions[field] === live.versions[field]) continue
+        if (field === 'COURSE') {
+          memos.reconcile(next.items)
+          if (data.versions[field] === live.versions[field]) continue
+        }
         for (const key of keys) state[key] = next[key]
         live.versions[field] = data.versions[field]
       }
@@ -96,6 +102,7 @@ export function useCollaboration(state, fromServer, lostAccess, reloadList) {
     switch (type) {
       case 'PLAN_SYNC':
         live.ready = true
+        memos.resync(true)
         live.locks = Object.fromEntries(data.locks.map(lock => [lock.field, lock]))
         refresh()
         break
@@ -114,29 +121,13 @@ export function useCollaboration(state, fromServer, lostAccess, reloadList) {
         live.warning = data.message
         refresh()
         break
-      case 'MEMO_APPLIED': {
-        if (data.version <= live.versions.MEMO) break
-        if (data.version !== live.versions.MEMO + 1 || data.length !== live.savedMemo.length) {
-          send('MEMO_SYNC', { version: live.versions.MEMO })
-          break
-        }
-        live.savedMemo = state.memo = incoming(data).changes.apply(Text.of(live.savedMemo.split('\n'))).toString()
-        live.versions.MEMO = data.version
-        editor?.apply(data)
-        break
-      }
+      case 'MEMO_APPLIED':
       case 'MEMO_SYNC':
-        if (data.version < live.versions.MEMO) {
-          editor?.resync()
-          break
-        }
-        live.savedMemo = state.memo = data.memo
-        live.versions.MEMO = data.version
-        editor?.sync(data)
-        break
+      case 'PLACE_MEMO_APPLIED':
+      case 'PLACE_MEMO_SYNC':
       case 'ERROR':
-        if (data.code === 'MEMO_RESYNC') editor?.resync()
-        else editor?.recover(data.message)
+        memos.receive(type, data)
+        if (data.code === 'PLACE_REMOVED' || (type === 'PLACE_MEMO_APPLIED' && !memos.places[data.placeMemoId])) refresh()
         break
       case 'PLAN_DELETED': lostAccess('방장이 이 여행계획을 삭제했어요.'); break
       case 'ACCESS_REVOKED': lostAccess('여행계획 참여가 종료됐어요.'); break
@@ -229,7 +220,10 @@ export function useCollaboration(state, fromServer, lostAccess, reloadList) {
         if (revision === live.dirty[field]) {
           delete live.dirty[field]
           if (field === 'TITLE') state.title = json.title
-          if (field === 'COURSE') state.savedOrder = json.attractionNos
+          if (field === 'COURSE') {
+            state.savedOrder = json.attractionNos
+            memos.reconcile(state.items)
+          }
         }
         live.warning = ''
       }
@@ -275,12 +269,12 @@ export function useCollaboration(state, fromServer, lostAccess, reloadList) {
     for (const field of Object.keys(live.dirty)) {
       if (await begin(field)) await end(field)
     }
-    editor?.resync()
+    memos.resync()
   }
   function waitForMemo() {
-    if (!live.memoDirty || !live.ready) return
+    if (!memos.pending || !live.ready) return
     return new Promise(resolve => {
-      const stop = watch(() => live.memoDirty && live.ready, done)
+      const stop = watch(() => memos.pending && live.ready, done)
       const timer = setTimeout(done, 3000)
       function done() {
         stop()
@@ -291,7 +285,7 @@ export function useCollaboration(state, fromServer, lostAccess, reloadList) {
   }
   async function flush() {
     const token = generation
-    editor?.flush()
+    memos.flush()
     await Promise.all([...Object.keys(live.dirty).map(end), waitForMemo()])
     if (token !== generation) return false
     if (dirty.value) {

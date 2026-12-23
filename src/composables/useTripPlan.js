@@ -13,7 +13,10 @@ export const fromServer = plan => ({
   title: plan.title, startDate: plan.startDate || '', endDate: plan.endDate || '',
   budget: plan.budget ?? '', memo: plan.memo || '', dirty: false,
   savedOrder: (plan.places || []).map(p => Number(p.attractionNo)),
-  items: (plan.places || []).map(p => ({ no: Number(p.attractionNo), title: p.title, addr: p.addr1 || '', type: String(p.contentTypeId ?? ''), image: p.firstImage1 || '', lat: Number(p.latitude), lng: Number(p.longitude) })),
+  items: (plan.places || []).map(p => ({
+    no: Number(p.attractionNo), title: p.title, addr: p.addr1 || '', type: String(p.contentTypeId ?? ''),
+    image: p.firstImage1 || '', lat: Number(p.latitude), lng: Number(p.longitude), placeMemo: p.placeMemo,
+  })),
 })
 
 export function useTripPlan(initialId) {
@@ -135,7 +138,20 @@ export function useTripPlan(initialId) {
     if (error.status === 401) { setUser(null); setMessage('로그인이 만료되었습니다. 다시 로그인해 주세요.', 'error') }
     else setMessage(error.message, 'error')
   }
-  function remove(no) { if (editing.value && !busy.value) return changeCourse(() => { state.items = state.items.filter(item => item.no !== Number(no)) }) }
+  function canRemove(items, clearAll = false) {
+    const notes = items.map(item => live.memos.places[item.placeMemo?.id]).filter(Boolean)
+    if (notes.some(note => note.dirty || note.backup)) {
+      live.warning = '저장 대기 중인 장소 메모를 먼저 확인해 주세요.'
+      return false
+    }
+    const hasMemo = notes.some(note => note.saved)
+    if (clearAll) return window.confirm(hasMemo ? '담은 장소와 각 장소에 쓴 메모를 모두 비울까요?' : '담은 장소를 모두 비울까요?')
+    return !hasMemo || window.confirm('장소를 빼면 함께 쓴 장소 메모도 삭제돼요. 계속할까요?')
+  }
+  function remove(no) {
+    if (!editing.value || busy.value || !canRemove(state.items.filter(item => item.no === Number(no)))) return
+    return changeCourse(() => { state.items = state.items.filter(item => item.no !== Number(no)) })
+  }
   function move(from, to) {
     if (!editing.value || busy.value || from === to || from < 0 || from >= state.items.length || to < 0 || to > state.items.length) return
     return changeCourse(() => {
@@ -262,6 +278,6 @@ export function useTripPlan(initialId) {
     myLocation, locating, locationError, toggleMyLocation, fromMe,
     routable, add, remove, move, selectPlan, savePlan, deletePlan,
     optimize: () => { if (editing.value && !busy.value) return changeCourse(() => { state.items = optimized.value.order.map(i => state.items[i]) }) },
-    clear: () => { if (editing.value && !busy.value && window.confirm('담은 장소를 모두 비울까요?')) return changeCourse(() => { state.items = [] }) },
+    clear: () => { if (editing.value && !busy.value && canRemove(state.items, true)) return changeCourse(() => { state.items = [] }) },
   }
 }

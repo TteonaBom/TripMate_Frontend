@@ -43,6 +43,7 @@ async function action(route, method, json, confirmText) {
   busy.value = true
   error.value = ''
   try {
+    if (route === '/members/me' && !await props.live.flush()) return
     await request(path.value + route, { method, json })
     if (route === '/members/me') emit('left', '여행계획에서 나왔어요.')
     else await refresh()

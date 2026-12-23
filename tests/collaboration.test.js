@@ -119,19 +119,19 @@ it('마지막 메모의 저장 확인을 기다리고 연결이 끊기면 편집
   try {
     const { live } = scope.run(() => useCollaboration(state, vi.fn(), vi.fn(), reload))
     live.ready = true
-    live.memoDirty = true
+    live.memos.main.dirty = true
     const submitted = live.flush()
     await settle()
     expect(reload).not.toHaveBeenCalled()
-    live.memoDirty = false
+    live.memos.main.dirty = false
     expect(await submitted).toBe(true)
     expect(reload).toHaveBeenCalledOnce()
 
-    live.memoDirty = true
+    live.memos.main.dirty = true
     const interrupted = live.flush()
     connections.at(-1).onClose(1012)
     expect(await interrupted).toBe(false)
-    expect(live.memoDirty).toBe(true)
+    expect(live.memos.main.dirty).toBe(true)
     expect(reload).toHaveBeenCalledOnce()
   } finally {
     scope.stop()

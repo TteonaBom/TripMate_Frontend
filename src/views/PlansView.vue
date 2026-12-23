@@ -191,7 +191,7 @@ function drop(event, index) {
         <div class="plan-toolbar"><h2>{{ state.planId ? '여행계획 수정하기' : '새 여행계획 만들기' }}</h2></div>
         <PlanFields :fields="state" :live="live.active ? live : undefined" />
         <div class="plan-form-actions">
-          <p v-if="live.active" class="plan-msg" role="status">{{ !live.ready ? '연결 끊김, 저장 대기' : live.unsavedMemo ? '저장되지 않은 메모가 있어요.' : liveDirty ? '저장 중…' : '저장됨' }}</p>
+          <p v-if="live.active" class="plan-msg" role="status">{{ !live.ready ? '연결 끊김, 저장 대기' : live.memos.hasBackup ? '저장되지 않은 메모가 있어요.' : liveDirty ? '저장 중…' : '저장됨' }}</p>
           <p v-else class="plan-msg" :class="messageKind" role="status">{{ message || (user ? '당일 여행은 시작일과 종료일을 같게 선택해 주세요.' : '로그인하면 여행계획을 저장할 수 있어요.') }}</p>
           <button v-if="!live.active" type="button" class="btn btn-light" @click="plan.cancelEditing">취소</button>
           <button type="submit" class="btn btn-primary" :disabled="!live.active && (!state.startDate || !state.endDate)">
@@ -234,7 +234,12 @@ function drop(event, index) {
     </section>
 
     <!-- 보기·수정 화면을 오가도 쓰던 메모가 끊기지 않게 한 자리에 둔다. -->
-    <SharedMemo v-if="live.active" :key="state.membershipId" :live="live" />
+    <SharedMemo v-if="live.active" :key="state.membershipId" :live="live" :note="live.memos.main" />
+    <div v-for="note in live.memos.removed" :key="note.id" class="alert alert-warning" role="alert">
+      <label :for="'removed-memo-' + note.id">코스에서 ‘{{ note.title }}’ 장소가 빠졌어요. 저장하지 못한 메모를 복사해 주세요.</label>
+      <textarea :id="'removed-memo-' + note.id" class="form-control my-2" readonly :value="note.text" @focus="$event.target.select()"></textarea>
+      <button class="btn btn-sm btn-light" type="button" @click="live.memos.removed = live.memos.removed.filter(m => m.id !== note.id)">확인했어요</button>
+    </div>
     <p v-if="courseLock" role="status" class="alert alert-light mt-3"><i class="bi bi-lock"></i> {{ courseLock.name }}님이 코스를 수정하고 있어요.</p>
     <div v-if="state.items.length" class="plan-toolbar">
       <h2>여행 코스 <small>{{ state.items.length }}곳</small></h2>
@@ -275,18 +280,22 @@ function drop(event, index) {
       <div class="col-lg-5"><div class="list-card plan-card">
         <div class="list-card-head"><strong>방문 순서 <small v-if="editing" class="plan-hint">끌어서 순서 변경</small><small v-else-if="previewing" class="plan-hint">최단 경로로 보는 중</small></strong><span>{{ state.items.length }}곳<button v-if="editing" type="button" class="plan-clear" :disabled="courseBusy" @click="plan.clear">비우기</button></span></div>
         <ol ref="visitList" class="plan-list">
-          <li v-for="(item, index) in shownItems" :key="item.no" class="plan-item" :tabindex="index === 0 ? -1 : undefined" :draggable="editing && !courseBusy" :class="{ 'ai-base': aiBase?.no === item.no, dragging: dragging === index, 'drop-before': dropIndex === index && !dropAfter, 'drop-after': dropIndex === index && dropAfter }" @dragstart="dragStart($event, index)" @dragover="dragOver($event, index)" @drop="drop($event, index)" @dragend="endDrag">
-            <i v-if="editing" class="bi bi-grip-vertical plan-grip" aria-hidden="true"></i><span class="plan-no" :class="{ start: index === 0 }">{{ index ? index + 1 : '출발' }}</span>
-            <span class="place-info">
-              <strong><button type="button" class="plan-pick" :aria-pressed="aiBase?.no === item.no" :title="item.title + ' 다음 장소 AI 추천 보기'" @click="aiBaseNo = item.no">{{ item.title }}</button></strong>
-              <span class="place-addr">{{ leg(item, index) }}</span>
-              <button v-if="editing && index > 0" type="button" class="plan-start-here" :disabled="courseBusy"
-                :aria-label="item.title + '에서 출발'" @click="setDeparture(index)">
-                <i class="bi bi-flag" aria-hidden="true"></i>여기서 출발
-              </button>
-            </span>
-            <button type="button" class="place-more plan-more" :aria-label="item.title + ' 상세 정보'" @click="openDetail(item)">상세<i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-            <span v-if="editing" class="plan-actions"><button type="button" :disabled="courseBusy || !index" :aria-label="item.title + ' 앞으로'" @click="plan.move(index, index - 1)"><i class="bi bi-chevron-up"></i></button><button type="button" :disabled="courseBusy || index === state.items.length - 1" :aria-label="item.title + ' 뒤로'" @click="plan.move(index, index + 2)"><i class="bi bi-chevron-down"></i></button><button type="button" data-remove :disabled="courseBusy" :aria-label="item.title + ' 계획에서 빼기'" @click="plan.remove(item.no)"><i class="bi bi-x-lg"></i></button></span>
+          <li v-for="(item, index) in shownItems" :key="item.placeMemo ? 'memo-' + item.placeMemo.id : item.no" class="plan-item" :tabindex="index === 0 ? -1 : undefined" :class="{ 'ai-base': aiBase?.no === item.no, dragging: dragging === index, 'drop-before': dropIndex === index && !dropAfter, 'drop-after': dropIndex === index && dropAfter }" @dragover="dragOver($event, index)" @drop="drop($event, index)">
+            <div class="plan-place-row" :draggable="editing && !courseBusy" @dragstart="dragStart($event, index)" @dragend="endDrag">
+              <i v-if="editing" class="bi bi-grip-vertical plan-grip" aria-hidden="true"></i><span class="plan-no" :class="{ start: index === 0 }">{{ index ? index + 1 : '출발' }}</span>
+              <span class="place-info">
+                <strong><button type="button" class="plan-pick" :aria-pressed="aiBase?.no === item.no" :title="item.title + ' 다음 장소 AI 추천 보기'" @click="aiBaseNo = item.no">{{ item.title }}</button></strong>
+                <span class="place-addr">{{ leg(item, index) }}</span>
+                <button v-if="editing && index > 0" type="button" class="plan-start-here" :disabled="courseBusy"
+                  :aria-label="item.title + '에서 출발'" @click="setDeparture(index)">
+                  <i class="bi bi-flag" aria-hidden="true"></i>여기서 출발
+                </button>
+              </span>
+              <button type="button" class="place-more plan-more" :aria-label="item.title + ' 상세 정보'" @click="openDetail(item)">상세<i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+              <span v-if="editing" class="plan-actions"><button type="button" :disabled="courseBusy || !index" :aria-label="item.title + ' 앞으로'" @click="plan.move(index, index - 1)"><i class="bi bi-chevron-up"></i></button><button type="button" :disabled="courseBusy || index === state.items.length - 1" :aria-label="item.title + ' 뒤로'" @click="plan.move(index, index + 2)"><i class="bi bi-chevron-down"></i></button><button type="button" data-remove :disabled="courseBusy" :aria-label="item.title + ' 계획에서 빼기'" @click="plan.remove(item.no)"><i class="bi bi-x-lg"></i></button></span>
+            </div>
+            <SharedMemo v-if="live.active && item.placeMemo && live.memos.places[item.placeMemo.id]"
+              :live="live" :note="live.memos.places[item.placeMemo.id]" />
           </li>
         </ol>
       </div></div>
