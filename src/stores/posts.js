@@ -10,12 +10,17 @@ function readLocal() {
   return Array.isArray(posts) ? posts : []
 }
 
-export function usePosts() {
+export function usePosts(user) {
   const remote = ref([])
   const local = ref(readLocal())
   const loading = ref(false)
   const loadError = ref('')
-  const posts = computed(() => [...remote.value, ...local.value.map(p => ({ ...p, local: true, photoCount: 0 }))])
+  // 기기에 저장된 예전 글은 author에 로그인 ID가 있다. 원본은 유지하고 내 글에만 프로필 이름을 적용한다.
+  function localPost(post) {
+    const mine = !!user.value && post.author === user.value.id
+    return { ...post, local: true, mine, author: mine ? user.value.name : post.author, photoCount: 0 }
+  }
+  const posts = computed(() => [...remote.value, ...local.value.map(localPost)])
   let revision = 0
   async function refresh() {
     const token = ++revision
@@ -48,7 +53,7 @@ export function usePosts() {
     return updated
   }
   async function viewPost(post) {
-    if (post.local) return { ...changeLocal(post, null, { hits: post.hits + 1 }), local: true, photos: [] }
+    if (post.local) return { ...localPost(changeLocal(post, null, { hits: post.hits + 1 })), photos: [] }
     const result = await request('api/posts/' + post.no)
     const row = remote.value.find(p => p.no === result.no)
     if (row) row.hits = result.hits

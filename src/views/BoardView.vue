@@ -10,7 +10,7 @@ import { mergeSort } from '../utils/algorithms'
 import { assetUrl, today } from '../utils/storage'
 
 const { user, openAuth } = useAuth()
-const { posts, loading, loadError, refresh, savePost, deletePost, viewPost } = usePosts()
+const { posts, loading, loadError, refresh, savePost, deletePost, viewPost } = usePosts(user)
 const searchKey = ref('title')
 const searchWord = ref('')
 const searchTerm = reactive({ key: 'title', word: '' })
@@ -33,7 +33,7 @@ const pagePosts = computed(() => found.value.slice((page.value - 1) * PAGE_SIZE,
 const groupStart = computed(() => Math.floor((page.value - 1) / 5) * 5 + 1)
 const groupEnd = computed(() => Math.min(groupStart.value + 4, pageCount.value))
 const pageNumbers = computed(() => Array.from({ length: groupEnd.value - groupStart.value + 1 }, (_, i) => groupStart.value + i))
-const owner = computed(() => user.value && currentPost.value?.author === user.value.id)
+const owner = computed(() => !!user.value && currentPost.value?.mine === true)
 const summary = computed(() => searchTerm.word ? "'" + searchTerm.word + "' 검색 결과 " + found.value.length + '건' : '지금까지 ' + found.value.length + '개의 여행 이야기가 모였어요.')
 
 watch(pageCount, count => { page.value = Math.min(page.value, count) })
@@ -130,7 +130,7 @@ function removePost() {
           <tbody>
             <tr v-for="post in pagePosts" :key="(post.local ? 'local-' : 'post-') + post.no" tabindex="0" @click="openPost(post)" @keydown.enter="openPost(post)" @keydown.space.prevent="openPost(post)">
               <td class="d-none d-md-table-cell">{{ post.local ? '—' : post.no }}</td><td class="post-title">{{ post.title }}<span v-if="post.local" class="post-local" aria-label="이 기기에만 저장됨"></span><span v-if="post.photoCount" class="post-photos" :aria-label="'사진 ' + post.photoCount + '장'"><i class="bi bi-images" aria-hidden="true"></i> {{ post.photoCount }}</span><span v-if="post.date === today()" class="badge-new">N</span></td>
-              <td><span class="author-chip"><i class="bi bi-person-circle"></i>{{ post.author }}</span></td><td class="d-none d-md-table-cell">{{ post.hits }}</td><td class="d-none d-sm-table-cell">{{ post.date }}</td>
+              <td><span class="author-chip" :title="post.author"><i class="bi bi-person-circle"></i><span>{{ post.author }}</span></span></td><td class="d-none d-md-table-cell">{{ post.hits }}</td><td class="d-none d-sm-table-cell">{{ post.date }}</td>
             </tr>
             <tr v-if="!pagePosts.length && loading"><td colspan="5" role="status">게시글을 불러오는 중…</td></tr>
             <tr v-else-if="!pagePosts.length && !loadError" class="board-empty"><td colspan="5"><i :class="searchTerm.word ? 'bi bi-search' : 'bi bi-journal-text'"></i>{{ searchTerm.word ? '검색 결과가 없습니다.' : '아직 게시글이 없습니다. 첫 여행 이야기를 남겨 보세요!' }}</td></tr>

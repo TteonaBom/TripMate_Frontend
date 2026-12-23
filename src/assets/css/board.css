@@ -23,7 +23,8 @@
 .board-table .col-date { width: 130px; }
 .board-table td.post-title { max-width: 0; width: 100%; color: var(--ink); font-size: .95rem; font-weight: 600; text-align: left; overflow: hidden; text-overflow: ellipsis; }
 .post-title .badge-new { margin-left: .4rem; padding: .1rem .45rem; border-radius: 999px; background: #fdeee4; color: #f08a4b; font-size: .68rem; font-weight: 800; vertical-align: 2px; }
-.author-chip { display: inline-flex; align-items: center; gap: .35rem; color: #555; }
+.author-chip { display: inline-flex; align-items: center; gap: .35rem; max-width: 10rem; color: #555; }
+.author-chip > span { overflow: hidden; text-overflow: ellipsis; }
 .author-chip i { color: #b4b9c8; font-size: 1.05rem; }
 .board-empty td { padding: 4rem 1rem !important; color: #999 !important; cursor: default; }
 .board-empty i { display: block; margin-bottom: .6rem; color: #c8ccd8; font-size: 2.4rem; }
@@ -39,6 +40,7 @@
 /* 글 보기 */
 .post-meta { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .4rem; color: #888; font-size: .82rem; }
 .post-meta i { margin-right: .25rem; }
+.post-meta > span { overflow-wrap: anywhere; }
 .post-content { min-height: 120px; color: #333; line-height: 1.8; white-space: pre-wrap; word-break: break-word; }
 .post-photos, .post-local { margin-left: .55rem; color: var(--trip-dark); font-size: .78rem; }
 .post-local::before { content: '이 기기'; color: #666; font-weight: 400; }
@@ -77,6 +79,7 @@
   .board-search .form-select { flex-basis: 90px; }
   .btn-write { width: 100%; justify-content: center; }
   .board-table .col-author { width: 100px; }
+  .author-chip { max-width: 6rem; }
 }
 /* 자동완성 컴포넌트가 입력창을 감싸므로 돋보기 아이콘이 입력창 위에 보이게 한다. */
 .search-input > i { z-index: 1; pointer-events: none; }

@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, click, input, jsonResponse, mount, settle, submit } from './helpers'
 
-const row = { no: 2, title: '제주 일주', author: 'owner', date: '2026-12-10', hits: 1, photoCount: 2 }
-const post = { ...row, content: '돌담길', version: 3, photos: [15, 16] }
+const row = { no: 2, title: '제주 일주', author: '바다', date: '2026-12-10', hits: 1, photoCount: 2 }
+const post = { ...row, mine: true, content: '돌담길', version: 3, photos: [15, 16] }
 const image = (name = '사진.jpg') => new File(['photo'], name, { type: 'image/jpeg' })
 let createURL, revokeURL
 
 beforeEach(() => {
   vi.resetModules()
   localStorage.clear()
-  localStorage.setItem('session', JSON.stringify({ id: 'owner', name: '작성자' }))
+  localStorage.setItem('session', JSON.stringify({ id: 'owner', name: '바다' }))
   let no = 0
   createURL = vi.fn(() => 'blob:preview-' + ++no)
   revokeURL = vi.fn()
@@ -39,6 +39,19 @@ async function openPost() {
   document.querySelector('tbody tr').click()
   await settle()
 }
+
+it('프로필 이름으로 검색하고 동명이인의 글에서는 수정과 삭제 버튼을 숨긴다', async () => {
+  await setup()
+  expect(document.querySelector('.author-chip').textContent).toBe('바다')
+  await input('[aria-label="검색 기준"]', 'author', 'change')
+  await input('[aria-label="검색어"]', '바다')
+  await submit('.board-search')
+  expect(document.querySelector('.post-title').textContent).toContain('제주 일주')
+  fetch.mockResolvedValueOnce(jsonResponse({ ...post, mine: false }))
+  await openPost()
+  expect(document.querySelector('.post-meta span').textContent).toBe('바다')
+  expect(document.querySelector('[role="dialog"]').textContent).not.toMatch(/글수정|글삭제/)
+})
 
 it('사진 다섯 장을 미리 보고 저장할 때만 multipart로 보낸다', async () => {
   await setup()
@@ -105,7 +118,7 @@ it('사진 형식과 용량을 검사하고 실패 후 재시도하거나 취소
 })
 
 it('기존 기기 글을 자동으로 공개하지 않고 서버 글과 같은 번호여도 구분한다', async () => {
-  localStorage.setItem('posts', JSON.stringify([{ ...row, title: '로컬', content: '보관' }]))
+  localStorage.setItem('posts', JSON.stringify([{ ...row, author: 'owner', title: '로컬', content: '보관' }]))
   await setup()
   expect(document.querySelectorAll('tbody tr')).toHaveLength(2)
   expect(fetch).toHaveBeenCalledTimes(1)

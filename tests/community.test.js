@@ -30,7 +30,9 @@ it('저장된 게시글의 검색·정렬·페이지 이동을 처리한다', as
 })
 it('작성자만 글을 수정·삭제할 수 있고 텍스트를 HTML로 실행하지 않는다', async () => {
   await setupBoard([{ no: 1, title: '<img src=x onerror=alert(1)>', content: '<script>alert(1)</script>', author: 'owner', hits: 0, date: '2026-01-01' }], { id: 'owner', name: '작성자' })
+  expect(document.querySelector('.author-chip').textContent).toBe('작성자')
   document.querySelector('tbody tr').click(); await settle()
+  expect(document.querySelector('.post-meta span').textContent).toBe('작성자')
   expect(document.querySelector('.post-content script')).toBeNull()
   expect(document.querySelector('.post-content').textContent).toContain('<script>')
   await click('글수정')
@@ -39,6 +41,7 @@ it('작성자만 글을 수정·삭제할 수 있고 텍스트를 HTML로 실행
   await submit('[role="dialog"] form')
   expect(document.body.style.overflow).toBe('')
   expect(JSON.parse(localStorage.getItem('posts'))[0].title).toBe('수정한 여행 이야기')
+  expect(JSON.parse(localStorage.getItem('posts'))[0].author).toBe('owner')
   document.querySelector('tbody tr').click(); await settle()
   vi.spyOn(window, 'confirm').mockReturnValue(true)
   await click('글삭제')
