@@ -1,12 +1,13 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, onDeactivated, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '../../stores/auth'
 import { recommendations } from '../../data/recommendations'
 import { assetUrl } from '../../utils/storage'
-import { CATEGORIES, PAGE_SIZE, addToPlanDraft, collectCourse, deleteCourse, courseSource, listCourseChannels, listCourses, planItems } from '../../services/youtube'
+import { CATEGORIES, PAGE_SIZE, addToPlanDraft, collectCourse, deleteCourse, courseSource, listCourseChannels, listCourses, newPlanDraft, planItems } from '../../services/youtube'
 import RegionGames from '../game/RegionGames.vue'
 import ChannelAdmin from './ChannelAdmin.vue'
+import PlanPicker from '../plans/PlanPicker.vue'
 
 /** 기획서 2-2 추천 여행지 영역: 추천 방식 선택(게임 / 유튜브 / TripMate) + 추천 목록 탭(TripMate 추천 / 여행 유튜버 / 예능) */
 const PLACE_PREVIEW = 4
@@ -68,18 +69,32 @@ function chooseMethod(method) {
 const matchedCount = course => planItems(course.places).length
 const visiblePlaces = course => expanded[course.courseId] ? course.places : course.places.slice(0, PLACE_PREVIEW)
 
-/** "코스 전체 담기"·"+ 담기": 내 여행 계획 초안에 넣고 내 여행 계획 페이지로 이동한다. (비회원도 가능) */
-function addPlaces(course, places) {
+/** 담으려는 장소와 쓰던 새 계획 초안. 값이 있으면 어느 계획에 담을지 고르는 창을 연다. */
+const picking = ref(null)
+const preferredPlan = ref()
+
+/** "코스 전체 담기"·"+ 담기": 기존 계획과 새 계획 중에서 고른다. 고를 계획이 없는 비회원은 바로 새 계획 초안에 담는다. */
+function addPlaces(places) {
   const items = planItems(places)
   if (!items.length) return
-  const result = addToPlanDraft(items, { title: course.title, userId: user.value?.id ?? null })
+  notice.value = ''
+  const draft = newPlanDraft(user.value?.id)
+  if (user.value || draft) picking.value = { items, draft }
+  else addToDraft(items, true)
+}
+/** 새 계획 초안에 담고 여행계획 작성 화면으로 이동한다. fresh 면 쓰던 초안 대신 빈 계획에서 시작한다. */
+function addToDraft(items, fresh) {
+  picking.value = null
+  const result = addToPlanDraft(items, { userId: user.value?.id, fresh })
   if (!result) return
   if (!result.added) {
     notice.value = result.overflow ? '여행계획에는 최대 20곳까지 담을 수 있어요.' : '이미 여행계획 초안에 담긴 장소예요.'
     return
   }
-  router.push({ name: 'plans', query: { draft: '1' } })
+  router.push({ name: 'plans', query: { new: '1' } })
 }
+// 이 페이지는 뒤로 가기로 돌아올 때를 위해 유지되므로(App.vue KeepAlive), 떠날 때 창을 닫는다.
+onDeactivated(() => { picking.value = null; notice.value = '' })
 
 /** 관리자: 잘못 수집된 코스 삭제 */
 async function removeCourse(course) {
@@ -161,13 +176,13 @@ async function collect() {
                 <ul class="course-places">
                   <li v-for="place in visiblePlaces(course)" :key="place.visitOrder">
                     <span class="course-place-name">{{ place.attraction?.title || place.placeName }}</span>
-                    <button v-if="place.attraction" type="button" class="course-add" :aria-label="place.attraction.title + ' 담기'" @click="addPlaces(course, [place])">+ 담기</button>
+                    <button v-if="place.attraction" type="button" class="course-add" :aria-label="place.attraction.title + ' 담기'" @click="addPlaces([place])">+ 담기</button>
                     <span v-else class="course-nomatch" title="관광지 정보와 연결되지 않아 담을 수 없어요">정보 없음</span>
                   </li>
                   <li v-if="course.places.length > PLACE_PREVIEW && !expanded[course.courseId]"><button type="button" class="course-more" @click="expanded[course.courseId] = true">… 외 {{ course.places.length - PLACE_PREVIEW }}곳 더 보기</button></li>
                   <li v-if="!course.places.length" class="course-nomatch">영상에서 장소를 찾지 못했어요.</li>
                 </ul>
-                <button type="button" class="btn course-all" :disabled="!matchedCount(course)" @click="addPlaces(course, course.places)">코스 전체 담기</button>
+                <button type="button" class="btn course-all" :disabled="!matchedCount(course)" @click="addPlaces(course.places)">코스 전체 담기</button>
               </div>
             </article>
           </div>
@@ -188,5 +203,6 @@ async function collect() {
       </div>
       </template>
     </div>
+    <PlanPicker v-if="picking" :places="picking.items" :draft="picking.draft" :preferred-id="preferredPlan" @saved="preferredPlan = $event" @draft="addToDraft(picking.items, $event)" @close="picking = null" />
   </section>
 </template>

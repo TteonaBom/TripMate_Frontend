@@ -47,25 +47,32 @@ export function planItems(places) {
   return items
 }
 
+/** 지금 사용자가 쓰던 "저장하지 않은 새 계획" 초안. 없거나 다른 회원의 초안이면 null */
+export function newPlanDraft(userId = null) {
+  const draft = load('tripPlanDraft', {})
+  const mine = !draft.owner || draft.owner === userId
+  if (!mine || !draft.dirty || draft.planId || !Array.isArray(draft.items)) return null
+  return draft.items.length || draft.title || draft.startDate || draft.endDate || draft.memo ? draft : null
+}
+
 /**
  * 장소를 "내 여행 계획" 페이지의 새 계획 초안(localStorage tripPlanDraft)에 담는다. 비회원도 담을 수 있다. (기획서 2-2 ④)
- * - 담고 있던 새 계획 초안이 있으면 거기에 이어서 담는다. (이미 담긴 관광지는 건너뜀, 최대 PLAN_LIMIT 곳)
+ * - 여행 이름은 비워 두고 사용자가 직접 정하게 한다.
+ * - 쓰던 새 계획 초안이 있으면 이어서 담는다. fresh 면 그 초안을 버리고 빈 계획에서 시작한다.
+ *   (이미 담긴 관광지는 건너뜀, 최대 PLAN_LIMIT 곳)
  * - 저장한 계획을 수정하던 중이면 그 수정 내용이 사라지므로 먼저 묻는다. 취소하면 null.
  * @returns {{ added: number, duplicate: number, overflow: number } | null}
  */
-export function addToPlanDraft(items, { title = '', userId = null } = {}, confirm = window.confirm.bind(window)) {
+export function addToPlanDraft(items, { userId = null, fresh = false } = {}, confirm = window.confirm.bind(window)) {
   const draft = load('tripPlanDraft', {})
   const mine = !draft.owner || draft.owner === userId
   if (mine && draft.dirty && draft.planId && !confirm('수정 중인 여행계획이 있어요. 새 여행계획에 담을까요? (수정하던 내용은 사라져요)')) return null
-  const keep = mine && draft.dirty && !draft.planId && Array.isArray(draft.items)
-  const base = keep ? draft : { planId: null, ...emptyFields(), items: [], savedOrder: null }
+  const base = (!fresh && newPlanDraft(userId)) || { ...emptyFields(), items: [] }
   const existing = base.items.filter(item => item?.no)
-  const fresh = items.filter(item => !existing.some(old => old.no === item.no))
-  const added = fresh.slice(0, Math.max(0, PLAN_LIMIT - existing.length))
-  const { owner, ...rest } = base
+  const additions = items.filter(item => !existing.some(old => old.no === item.no))
+  const added = additions.slice(0, Math.max(0, PLAN_LIMIT - existing.length))
   save('tripPlanDraft', {
-    ...rest, ...(keep && owner ? { owner } : {}),
-    title: base.title || title.slice(0, 50), planId: null, savedOrder: null, items: [...existing, ...added], dirty: true,
+    ...base, planId: null, savedOrder: null, items: [...existing, ...added], dirty: true,
   })
-  return { added: added.length, duplicate: items.length - fresh.length, overflow: fresh.length - added.length }
+  return { added: added.length, duplicate: items.length - additions.length, overflow: additions.length - added.length }
 }

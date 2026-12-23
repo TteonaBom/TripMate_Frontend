@@ -5,6 +5,7 @@ import SiteHeader from './components/SiteHeader.vue'
 import SiteFooter from './components/SiteFooter.vue'
 import AuthDialog from './components/AuthDialog.vue'
 import AiChat from './components/AiChat.vue'
+import DraftNotice from './components/DraftNotice.vue'
 import { kakaoErrorMessage, useAuth } from './stores/auth'
 const route = useRoute()
 const router = useRouter()
@@ -34,8 +35,10 @@ onMounted(async () => {
 </script>
 <template>
   <SiteHeader :page="route.name" />
-  <main><RouterView /></main>
+  <!-- 추천 여행지는 뒤로 가기로 돌아왔을 때 보던 탭·채널·코스 목록이 그대로 있도록 화면을 유지한다. -->
+  <main><RouterView v-slot="{ Component }"><KeepAlive include="RecommendView"><component :is="Component" /></KeepAlive></RouterView></main>
   <SiteFooter :page="route.name" />
   <AuthDialog />
   <AiChat />
+  <DraftNotice />
 </template>

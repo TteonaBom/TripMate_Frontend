@@ -123,23 +123,119 @@ it('비회원도 코스 전체를 내 여행 계획 초안에 담고 여행계�
   await setup(api([course]))
   tab('여행 유튜버').click(); await settle()
   await click('코스 전체 담기'); await settle()
-  expect(draft()).toMatchObject({ planId: null, title: '[EP.12] 부산 1박2일', dirty: true })
+  expect(draft()).toMatchObject({ planId: null, title: '', dirty: true })
   expect(draft().items.map(item => item.no)).toEqual([2001, 2002])
-  expect(router.currentRoute.value.fullPath).toBe('/plans.html?draft=1')
+  expect(router.currentRoute.value.fullPath).toBe('/plans.html?new=1')
 })
 
-it('장소 하나를 담으면 쓰던 새 계획 초안에 이어서 담고 중복은 건너뛴다', async () => {
-  localStorage.setItem('tripPlanDraft', JSON.stringify({ planId: null, title: '내 부산 여행', startDate: '2026-12-24', endDate: '', budget: '', memo: '', items: [{ no: 2002, title: '부산 감천문화마을' }], savedOrder: null, dirty: true }))
-  await setup(api([course]))
+const wip = { planId: null, title: '내 부산 여행', startDate: '2026-12-24', endDate: '', budget: '', memo: '', items: [{ no: 2002, title: '부산 감천문화마을' }], savedOrder: null, dirty: true }
+const option = text => [...document.querySelectorAll('.picker-option')].find(el => el.textContent.includes(text))
+
+it('비회원이 쓰던 초안이 있으면 이어 담기와 새로 만들기 중에서 고른다', async () => {
+  localStorage.setItem('tripPlanDraft', JSON.stringify(wip))
+  const fetch = api([course])
+  await setup(fetch)
   tab('여행 유튜버').click(); await settle()
   document.querySelectorAll('.course-add')[0].click(); await settle()
+  expect(document.querySelector('.plan-choices')).toBeNull()
+  option('이어 담기').click(); await settle()
   expect(draft()).toMatchObject({ title: '내 부산 여행', startDate: '2026-12-24' })
   expect(draft().items.map(item => item.no)).toEqual([2002, 2001])
+  expect(router.currentRoute.value.fullPath).toBe('/plans.html?new=1')
 
   await router.push('/')
   document.querySelectorAll('.course-add')[1].click(); await settle()
+  option('이어 담기').click(); await settle()
   expect(router.currentRoute.value.fullPath).toBe('/')
   expect(document.querySelector('.reco-notice').textContent).toContain('이미')
+
+  document.querySelectorAll('.course-add')[1].click(); await settle()
+  option('새 여행계획 만들기').click(); await settle()
+  expect(draft()).toMatchObject({ title: '', startDate: '' })
+  expect(draft().items.map(item => item.no)).toEqual([2002])
+  expect(fetch.mock.calls.some(([url]) => path(url) === 'api/plans')).toBe(false)
+})
+
+/** 저장된 계획이 있는 회원의 가짜 서버. 담을 때마다 코스 버전이 오르고, 버전이 다르면 거절한다. */
+function planApi(plan, { failAt } = {}) {
+  let version = 3
+  const view = () => ({ ...plan, versions: { COURSE: version } })
+  const base = api([course])
+  return vi.fn(async (url, options = {}) => {
+    const text = path(url)
+    if (text === 'api/plans') return jsonResponse([{ ...view(), places: undefined, placeCount: plan.places.length }])
+    if (text === 'api/plans/5') return jsonResponse(view())
+    if (text === 'api/plans/5/places') {
+      const { attractionNo, baseVersion } = JSON.parse(options.body)
+      if (baseVersion !== version || attractionNo === failAt) return jsonResponse({ message: '코스가 변경됐습니다.', code: 'STALE_VERSION' }, 409)
+      plan.places.push({ attractionNo }); version++
+      return jsonResponse(view(), 201)
+    }
+    return base(url)
+  })
+}
+const member = () => localStorage.setItem('session', JSON.stringify({ id: 'user', name: '회원' }))
+
+it('회원은 기존 여행계획을 골라 코스를 담고, 이미 담긴 장소는 건너뛴다', async () => {
+  member()
+  const plan = { planId: 5, title: '부산 여행', places: [{ attractionNo: 2002 }] }
+  await setup(planApi(plan))
+  tab('여행 유튜버').click(); await settle()
+  await click('코스 전체 담기'); await settle()
+  expect(document.querySelector('.picker-place').textContent).toBe('해동용궁사 외 1곳')
+  expect(document.querySelector('.plan-choice').textContent).toContain('부산 여행')
+  expect(option('이어 담기')).toBeUndefined()
+  await click('이 계획에 담기'); await settle()
+  expect(plan.places.map(p => p.attractionNo)).toEqual([2002, 2001])
+  expect(document.querySelector('.picker-result').textContent).toContain('1곳을 담았어요. 이미 담긴 1곳은 건너뛰었어요.')
+  expect(draft()).toBeNull()
+  expect(router.currentRoute.value.fullPath).toBe('/')
+  document.querySelector('.plan-picker a').click(); await settle()
+  expect(router.currentRoute.value.fullPath).toBe('/plans.html?planId=5')
+  expect(document.querySelector('.plan-picker')).toBeNull()
+})
+
+it('여러 곳을 차례로 담다가 실패하면 알리고, 다시 담으면 남은 곳만 담는다', async () => {
+  member()
+  const plan = { planId: 5, title: '부산 여행', places: [] }
+  const options = { failAt: 2002 }
+  const fetch = planApi(plan, options)
+  await setup(fetch)
+  tab('여행 유튜버').click(); await settle()
+  await click('코스 전체 담기'); await settle()
+  await click('이 계획에 담기'); await settle()
+  expect(plan.places.map(p => p.attractionNo)).toEqual([2001])
+  expect(document.querySelector('.plan-picker [role=alert]').textContent).toContain('코스가 변경됐습니다')
+  expect(document.querySelector('.plan-count').textContent).toContain('1/20')
+})
+
+it('회원이 새로 만들기를 고르면 이름이 빈 새 계획으로 이동한다', async () => {
+  member()
+  await setup(planApi({ planId: 5, title: '부산 여행', places: [] }))
+  tab('여행 유튜버').click(); await settle()
+  await click('코스 전체 담기'); await settle()
+  option('새 여행계획 만들기').click(); await settle()
+  expect(draft()).toMatchObject({ title: '', planId: null })
+  expect(draft().items).toHaveLength(2)
+  expect(router.currentRoute.value.fullPath).toBe('/plans.html?new=1')
+})
+
+it('비회원으로 담아 둔 장소가 있으면 로그인 직후 한 번만 알린다', async () => {
+  localStorage.setItem('tripPlanDraft', JSON.stringify(wip))
+  await setup(api([]))
+  const { default: DraftNotice } = await import('../src/components/DraftNotice.vue')
+  const { useAuth } = await import('../src/stores/auth')
+  await mount(DraftNotice, { plugins: [router] })
+  expect(document.querySelector('.draft-notice')).toBeNull()
+  useAuth().setUser({ id: 'user', name: '회원' }); await settle()
+  expect(document.querySelector('.draft-notice').textContent).toContain('로그인 전에 담은 장소 1곳을 내 여행 계획으로 가져왔어요.')
+  document.querySelector('.draft-notice a').click(); await settle()
+  expect(router.currentRoute.value.fullPath).toBe('/plans.html?new=1')
+  expect(document.querySelector('.draft-notice')).toBeNull()
+  await router.push('/')
+  useAuth().setUser(null); await settle()
+  useAuth().setUser({ id: 'user', name: '회원' }); await settle()
+  expect(document.querySelector('.draft-notice')).toBeNull()
 })
 
 it('저장한 계획을 수정 중이면 먼저 묻고, 취소하면 담지 않는다', async () => {

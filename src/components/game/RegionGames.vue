@@ -1,9 +1,10 @@
 <script setup>
-import { ref } from 'vue'
+import { onDeactivated, ref } from 'vue'
 import DartPin from './DartPin.vue'
 import GameModal from './GameModal.vue'
 
 const mode = ref('')
+onDeactivated(() => { mode.value = '' })
 </script>
 
 <template>
