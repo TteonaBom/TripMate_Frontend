@@ -24,6 +24,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     base,
+    // 프록시 테스트가 별도 Vite 서버를 띄울 때 개발 서버의 의존성 캐시를 지우지 않도록 한다.
+    cacheDir: mode === 'test' ? 'node_modules/.vite-test' : 'node_modules/.vite',
     plugins: [vue()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     server: { proxy },
