@@ -4,6 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import AttractionMap from '../components/attractions/AttractionMap.vue'
 import AttractionChart from '../components/attractions/AttractionChart.vue'
 import AttractionDetail from '../components/attractions/AttractionDetail.vue'
+import FavoriteButton from '../components/attractions/FavoriteButton.vue'
+import { useFavorites } from '../composables/useFavorites'
 import PlanPicker from '../components/plans/PlanPicker.vue'
 import SearchAutocomplete from '../components/SearchAutocomplete.vue'
 import { attractionApi, suggestAttractions } from '../services/attractions'
@@ -13,6 +15,7 @@ import { assetUrl } from '../utils/storage'
 
 const route = useRoute()
 const router = useRouter()
+const favorites = useFavorites()
 const pendingPlace = ref(null)
 const preferredPlan = ref(Number(route.query.planId))
 function choosePlan(place) {
@@ -169,11 +172,13 @@ onBeforeUnmount(() => { disposed = true; revision++ })
       <div class="col-lg-4"><div class="list-card">
         <div class="list-card-head"><strong>관광지 목록</strong><span v-if="!loading && total">총 {{ total.toLocaleString() }}건 중 {{ places.length }}건</span></div>
         <div class="list-sort"><div class="sort-toggle" role="group" aria-label="목록 정렬"><button type="button" :class="{ active: sortMode === 'default' }" :aria-pressed="sortMode === 'default'" @click="setSort('default')">기본순</button><button type="button" :class="{ active: sortMode === 'near' }" :aria-pressed="sortMode === 'near'" @click="setSort('near')"><i class="bi bi-crosshair"></i>가까운 순</button></div><span>{{ sortNote }}</span></div>
+        <p v-if="favorites.error" class="text-danger small px-3 mb-1" role="alert">{{ favorites.error }} <button class="btn btn-link btn-sm" @click="favorites.load">찜 다시 불러오기</button></p>
         <div ref="list" class="place-list" :aria-busy="loading">
           <div v-if="!places.length" class="list-empty" :class="{ error }" role="status"><i :class="'bi bi-' + emptyIcon"></i>{{ emptyMessage }}<button v-if="error" class="btn btn-light" @click="synchronize">다시 시도</button></div>
           <div v-for="{ place, distance } in rows" :key="place.no" class="place-item" :class="{ active: selectedNo === place.no }" :data-no="place.no">
             <button type="button" class="place-main" @click="focus(place.no)"><span class="place-thumb"><img v-if="place.firstimage" :src="place.firstimage" alt="" loading="lazy" @error="$event.target.hidden = true"><i :class="'bi bi-' + (ICONS[place.contenttypeid] || 'image')"></i></span><span class="place-info"><strong>{{ place.title }}</strong><span class="place-badge">{{ TYPES[place.contenttypeid] || '기타' }}</span><span v-if="distance !== undefined" class="place-distance"><i class="bi bi-geo"></i>{{ formatKm(distance) }}</span><span class="place-addr">{{ place.addr1 || '주소 정보 없음' }}</span></span></button>
             <div class="place-buttons">
+              <FavoriteButton :place="place" />
               <button type="button" class="place-save" :aria-label="place.title + ' 여행계획에 담기'" @click="choosePlan(place)"><i class="bi bi-bookmark-plus"></i>담기</button>
               <button type="button" class="place-more" :aria-label="place.title + ' 상세 정보'" @click="detail = place">상세<i class="bi bi-chevron-right"></i></button>
             </div>

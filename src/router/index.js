@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
+    { path: '/mypage.html', alias: '/mypage', name: 'mypage', component: () => import('../views/MyPageView.vue'), meta: { title: '마이페이지', description: '찜한 관광지를 여행계획에 담고 초대와 회원정보를 관리하세요.' } },
     { path: '/', alias: '/index.html', name: 'home', component: () => import('../views/HomeView.vue'), meta: { title: '홈', description: '한국관광공사 공공데이터로 전국 관광지·숙박·음식점을 지도에서 찾고, 여행 이야기를 나누는 TripMate.' } },
     { path: '/attractions.html', name: 'attractions', component: () => import('../views/AttractionsView.vue'), meta: { title: '지역별 관광지', description: '시·도와 테마, 키워드로 전국 관광지를 검색하고 지도와 통계로 한눈에 확인하세요.' } },
     { path: '/recommend.html', name: 'recommend', component: () => import('../views/RecommendView.vue'), meta: { title: '추천 여행지', description: '지도 다트와 룰렛으로 여행지를 뽑거나 영상 속 여행 코스를 둘러보세요.' } },

@@ -35,6 +35,7 @@ it.each(['/', '/tteonabom/'])('%s 배포 경로에서 API와 로그인 쿠키 �
     for (const [page, title] of [
       ['index.html', '홈'], ['attractions.html', '지역별 관광지'], ['recommend.html', '추천 여행지'],
       ['plans.html?planId=7', '여행계획'], ['board.html', '여행정보 공유'],
+      ['mypage.html?tab=invites', '마이페이지'],
     ]) {
       const entry = await fetch(origin + base + page)
       expect(entry.status).toBe(200)

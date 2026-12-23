@@ -118,7 +118,7 @@ function openPlan() {
       <template v-else-if="invite">
         <h4>{{ invite.title }}</h4>
         <p>{{ invite.owner }}님의 여행계획이에요.</p>
-        <p v-if="latest === 'OPEN'">방장이 승인하면 함께 편집할 수 있어요.</p>
+        <p v-if="latest === 'OPEN'">방장이 승인하면 함께 편집할 수 있어요. 지금 닫아도 마이페이지의 ‘초대와 요청’에서 응답할 수 있어요.</p>
         <p v-else-if="latest === 'CANCELLED'">초대가 만료되거나 중지됐어요. 새 링크를 요청해 주세요.</p>
         <p v-else role="status">{{ labels[latest] || '초대를 거절했어요.' }}</p>
         <small v-if="['OPEN','PENDING'].includes(latest)">승인 기한 {{ time(invite.expiresAt) }}</small>
