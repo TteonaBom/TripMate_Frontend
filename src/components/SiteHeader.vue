@@ -30,7 +30,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
             <li class="nav-item"><button type="button" class="nav-link btn" @click="openAuth('login')">로그인</button></li>
           </template>
           <template v-else>
-            <li class="nav-item"><button type="button" class="nav-link btn" @click="openAuth('profile')">{{ user.name }}님</button></li>
+            <li class="nav-item"><RouterLink class="nav-link user-link" :class="{ active: page === 'mypage' }" to="/mypage.html" :aria-label="user.name + '님 마이페이지'" title="마이페이지" @click="expanded = false"><i class="bi bi-person-circle me-1" aria-hidden="true"></i>{{ user.name }}님</RouterLink></li>
             <li class="nav-item"><button type="button" class="nav-link btn" @click="logout">로그아웃</button></li>
           </template>
         </ul>
@@ -38,3 +38,9 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
     </div>
   </nav>
 </template>
+<style scoped>
+.user-link { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 768px) and (max-width: 991px) {
+  .user-link { max-width: 6.5rem; }
+}
+</style>

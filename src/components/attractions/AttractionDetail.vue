@@ -1,10 +1,15 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
+import { useAuth } from '../../stores/auth'
+import { favoritesKey } from '../../composables/useFavorites'
+import FavoriteButton from './FavoriteButton.vue'
 import AppModal from '../AppModal.vue'
 import { attractionApi } from '../../services/attractions'
 import { hasCoordinates, INFO_FIELDS, toPoint, toText, TYPES } from '../../data/attractions'
 
-const props = defineProps({ place: Object })
+const props = defineProps({ place: Object, hideMap: Boolean })
+const favorites = inject(favoritesKey)
+const { modal } = useAuth()
 const emit = defineEmits(['close', 'show-map', 'add-to-plan'])
 const info = ref(null)
 const image = ref('')
@@ -36,7 +41,7 @@ watch(() => props.place, async place => {
 onBeforeUnmount(() => { token++ })
 </script>
 <template>
-  <AppModal :open="Boolean(place)" :label="place?.title || '관광지 상세 정보'" size="modal-lg" modal-class="detail-modal" @close="emit('close')">
+  <AppModal :open="Boolean(place) && !modal" :label="place?.title || '관광지 상세 정보'" size="modal-lg" modal-class="detail-modal" @close="emit('close')">
     <template v-if="place">
       <div class="detail-media"><img :src="image || undefined" :alt="place.title" :hidden="!image" @error="image = ''"><span class="detail-noimg"><i class="bi bi-image"></i></span><button type="button" class="btn-close btn-close-white" aria-label="닫기" @click="emit('close')"></button></div>
       <div class="modal-body">
@@ -46,9 +51,11 @@ onBeforeUnmount(() => { token++ })
         <div class="detail-actions">
           <a v-if="located" class="btn btn-primary" :href="'https://map.kakao.com/link/to/' + encodeURIComponent(place.title) + ',' + place.mapy + ',' + place.mapx" target="_blank" rel="noopener"><i class="bi bi-sign-turn-right"></i>길찾기</a>
           <a v-if="homepage" class="btn btn-light" :href="homepage" target="_blank" rel="noopener"><i class="bi bi-globe2"></i>홈페이지</a>
-          <button v-if="located" type="button" class="btn btn-light" @click="emit('show-map', place.no)"><i class="bi bi-map"></i>지도에서 보기</button>
+          <button v-if="located && !hideMap" type="button" class="btn btn-light" @click="emit('show-map', place.no)"><i class="bi bi-map"></i>지도에서 보기</button>
+          <FavoriteButton :place="place" class="btn btn-light" />
           <button type="button" class="btn btn-light" @click="emit('add-to-plan', place)"><i class="bi bi-bookmark-plus"></i>여행계획에 담기</button>
         </div>
+        <p v-if="favorites.error" class="text-danger small" role="alert">{{ favorites.error }}</p>
         <h3 class="detail-sub">소개</h3><p class="detail-overview" :role="error ? 'alert' : 'status'">{{ error || (info ? toText(info.overview) || '등록된 소개 정보가 없습니다.' : '불러오는 중…') }}</p>
         <template v-if="Object.keys(rows).length"><h3 class="detail-sub">이용 안내</h3><dl class="detail-info"><template v-for="(value, label) in rows" :key="label"><dt>{{ label }}</dt><dd>{{ value }}</dd></template></dl></template>
       </div>

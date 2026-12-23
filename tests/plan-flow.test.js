@@ -17,6 +17,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async (url, options) => {
     const data = options.body && JSON.parse(options.body)
     if (url === '/api/sidos') return jsonResponse([])
+    if (url === '/api/members/me/favorites/ids') return jsonResponse([])
     if (url.startsWith('/api/attractions?')) return jsonResponse({ items: [place], total: 1 })
     if (url === '/api/attractions/21') return jsonResponse(place)
     if (url === '/api/plans') {

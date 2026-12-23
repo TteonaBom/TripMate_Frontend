@@ -13,6 +13,10 @@ const credits = {
     <p class="mb-0">Samsung SW AI Academy for Youth · 한국관광공사 TourAPI</p>
     <p class="credits">
       {{ credits[page] }}
+      <template v-if="page === 'mypage'">
+        <a class="link-light" href="https://commons.wikimedia.org/wiki/File:Water_reflection_of_Donggung_Palace_in_Wolji_Pond_at_blue_hour_in_Gyeongju_South_Korea.jpg">경주 동궁과 월지 (Basile Morin)</a> 사진을
+        <a class="link-light" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>에 따라 크기를 줄이고 WebP로 변환해 사용했습니다.
+      </template>
       <template v-if="page === 'home'">
         · <a class="link-light" href="https://commons.wikimedia.org/wiki/File:Hongjecheon_Artificial_Waterfall_2023-10-31.jpg">홍제천 인공폭포 (Huntsmanleader, CC0)</a>
         <br>
