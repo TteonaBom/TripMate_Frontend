@@ -116,7 +116,8 @@ export function useTripPlan(initialId) {
   /** 다른 화면으로 넘어가기 전에 편집을 마친다. 새 계획은 초안을 남겨 두어 다시 열면 이어서 쓸 수 있다. */
   async function leaveEditing() {
     if (busy.value) return false
-    if (!editing.value) return true
+    // 보기 화면에서도 공동 메모를 쓰므로, 아직 저장 중인 메모가 있으면 기다린다.
+    if (!editing.value) return !live.active || !liveDirty.value || live.flush()
     if (live.active) {
       if (!await live.flush()) { setMessage('저장 대기 중인 내용을 확인해 주세요.', 'error'); return false }
       finishEditing()

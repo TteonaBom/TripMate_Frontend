@@ -293,7 +293,11 @@ export function useCollaboration(state, fromServer, lostAccess, reloadList) {
     const token = generation
     editor?.flush()
     await Promise.all([...Object.keys(live.dirty).map(end), waitForMemo()])
-    if (token !== generation || dirty.value) return false
+    if (token !== generation) return false
+    if (dirty.value) {
+      live.warning ||= '아직 저장되지 않은 내용이 있어요. 연결을 확인한 후 다시 시도해 주세요.'
+      return false
+    }
     for (const field of Object.keys(live.mine)) release(field)
     reloadList()
     return true

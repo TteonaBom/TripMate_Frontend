@@ -2,6 +2,7 @@
 import { createServer as createHttpServer } from 'node:http'
 import { createServer as createViteServer } from 'vite'
 import { afterEach, expect, it, vi } from 'vitest'
+import { request as httpRequest } from 'node:http'
 import configure from '../vite.config'
 
 afterEach(() => vi.unstubAllEnvs())
@@ -14,6 +15,9 @@ it.each(['/', '/tteonabom/'])('%s 배포 경로에서 API와 로그인 쿠키 �
     res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': 'JSESSIONID=fixture; Path=/tteonabom; HttpOnly; SameSite=Lax' })
     res.end(JSON.stringify({ userId: 'fixture', name: '테스트 사용자' }))
   })
+  // 실시간 편집 연결: 받은 Origin 만 기록하고 끊는다.
+  const socketOrigins = []
+  backend.on('upgrade', (req, socket) => { socketOrigins.push(req.headers.origin); socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n') })
   let vite
   try {
     await new Promise((resolve, reject) => { backend.once('error', reject); backend.listen(0, '127.0.0.1', resolve) })
@@ -32,6 +36,12 @@ it.each(['/', '/tteonabom/'])('%s 배포 경로에서 API와 로그인 쿠키 �
     expect(requests).toEqual(['/tteonabom/api/sessions'])
     expect(origins).toEqual(['http://127.0.0.1:' + backend.address().port])
     expect(response.headers.get('set-cookie')).toContain('Path=' + base + ';')
+    // 이 화면이 연 WebSocket 만 백엔드 주소로 바꾸고, 다른 사이트의 Origin 은 그대로 보내 백엔드가 거절하게 한다.
+    for (const from of [origin, 'http://evil.example']) await new Promise(resolve => {
+      const upgrade = httpRequest(origin + base + 'api/ws/plans', { headers: { Origin: from, Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==' } })
+      upgrade.on('response', res => { res.resume(); resolve() }).on('error', resolve).end()
+    })
+    expect(socketOrigins).toEqual(['http://127.0.0.1:' + backend.address().port, 'http://evil.example'])
     for (const [page, title] of [
       ['index.html', '홈'], ['attractions.html', '지역별 관광지'], ['recommend.html', '추천 여행지'],
       ['plans.html?planId=7', '여행계획'], ['board.html', '여행정보 공유'],
